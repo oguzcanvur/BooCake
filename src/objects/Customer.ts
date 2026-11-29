@@ -20,6 +20,8 @@ const BUBBLE = { w: 198, h: 120 };
  */
 export class Customer {
   patience: number;
+  /** A number that tells customers apart (co-op: the same customer has the same uid on both devices). */
+  uid = 0;
   /** The first-order guide freezes this customer's patience so there is time to read it. */
   frozen = false;
   readonly y = LAYOUT.customerY;

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { codeFromUrl } from '../net/coop';
 import { COLORS, H, W } from '../config';
 import { LOGO, queueAssets } from '../assets';
 import { applySavedMute } from '../audio';
@@ -55,7 +56,7 @@ export class PreloadScene extends Phaser.Scene {
     const fonts = [document.fonts.load('600 24px Fredoka'), document.fonts.load('700 24px Fredoka')];
     void Promise.allSettled(fonts).then(() => {
       const wait = Math.max(0, MIN_SPLASH_MS - (this.time.now - this.shownAt));
-      this.time.delayedCall(wait, () => fadeOutThen(this, () => this.scene.start('Menu'), 400));
+      this.time.delayedCall(wait, () => fadeOutThen(this, () => (codeFromUrl() ? this.scene.start('Coop', { join: codeFromUrl() ?? undefined }) : this.scene.start('Menu')), 400));
     });
   }
 }

@@ -4,7 +4,8 @@ import { DEPTH, DOUGH_TABLES, FONT, H, JARS, LAYOUT, PLATES, POCKET, STATION_X, 
 import { CONFIG, WAVE_SPLIT, type SpecialId, type SpecialVisit, type Waves } from '../data/gameConfig';
 import { THIEF_KEYS } from '../assets';
 import { playVoice, type VoiceId } from '../voices';
-import { SPECIAL_MONSTERS, pickNormal, pickSpecial } from '../data/monsters';
+import { NORMAL_MONSTERS, SPECIAL_MONSTERS, SPECIAL_VARIANTS, pickNormal, pickSpecial, type MonsterDef } from '../data/monsters';
+import { bindRoom, otherRole, room as currentRoom, type CoopRoom, type Role } from '../net/coop';
 import {
   DOUGHS,
   FROSTINGS,
@@ -54,6 +55,50 @@ type Phase = 'intro' | 'playing' | 'ended';
 /** Where a cupcake can be: on a plate, on a ready-tray slot, or still in an oven (a burnt one). */
 type Loc = { kind: 'plate' | 'tray' | 'oven'; i: number };
 
+/** A player's move with explicit places (worked out on the player's device; applied by solo / the co-op host). */
+type Action =
+  | { t: 'dough'; id: DoughId }
+  | { t: 'move'; from: Loc; to: Loc }
+  | { t: 'frost'; id: FrostingId; plate: number }
+  | { t: 'top'; id: ToppingId; plate: number }
+  | { t: 'trash'; from: Loc }
+  | { t: 'serve'; from: Loc; slot: number; cid: number };
+
+/** Co-op: the whole shop as the host sees it, sent to the partner about 10 times a second. */
+interface Snap {
+  /** seconds into the night, money */
+  e: number;
+  m: number;
+  p: (CupcakeData | null)[];
+  t: (CupcakeData | null)[];
+  o: ({ c: CupcakeData; el: number } | null)[];
+  c: ({ id: number; d: string; or: Customer['order']; pa: number } | null)[];
+}
+
+type Pos = { x: number; y: number };
+
+/** Co-op: moments the partner's screen shows as they happen (the state itself comes with the next Snap). */
+type CoopEvent =
+  | { k: 'pay'; slot: number; cid: number; item: CupcakeData; from: Pos; pay: number; tip: number }
+  | { k: 'wrong'; slot: number; cid: number; item: CupcakeData; from: Pos }
+  | { k: 'left'; slot: number; cid: number; angry: boolean }
+  | { k: 'frost'; plate: number; id: FrostingId }
+  | { k: 'top'; plate: number }
+  | { k: 'trash' }
+  | { k: 'bite'; slot: number; cid: number; target: Role }
+  | { k: 'thief'; seat: number }
+  | { k: 'steal'; item: CupcakeData; from: Loc }
+  | { k: 'end'; end: NightEnd };
+
+function sameCupcake(a: CupcakeData | null, b: CupcakeData | null): boolean {
+  if (!a || !b) return a === b;
+  return a.dough === b.dough && a.bake === b.bake && a.frosting === b.frosting && a.topping === b.topping && Math.abs(a.tone - b.tone) < 0.02;
+}
+
+/** Every customer look by its id (the partner's screen builds the same customer from it). */
+const MONSTERS_BY_ID = new Map<string, MonsterDef>([...NORMAL_MONSTERS, ...Object.values(SPECIAL_MONSTERS), ...Object.values(SPECIAL_VARIANTS).flat()].map((m) => [m.id, m]));
+const monsterById = (id: string): MonsterDef | undefined => MONSTERS_BY_ID.get(id);
+
 /** Cupcake center above a plate's bottom edge. */
 const ON_PLATE = 60;
 
@@ -71,12 +116,16 @@ export interface DayStats {
   bestStreak: number;
 }
 
-export type PlayMode = 'campaign' | 'league';
+export type PlayMode = 'campaign' | 'league' | 'coop';
 
 /** What the scene is started with: a campaign night (the current gameState.day) or a league run with its seed. */
 export interface NightStart {
   mode?: PlayMode;
   seed?: number;
+  /** Co-op: which night (0-based), this player's job, and whether they join a night already running. */
+  night?: number;
+  role?: Role;
+  late?: boolean;
 }
 
 /** Everything one run needs, from a campaign night or from the league settings. */
@@ -97,6 +146,8 @@ export interface NightEnd {
   seed: number;
   earned: number;
   stats: DayStats;
+  /** Co-op: the night that was played (0-based). */
+  night?: number;
 }
 
 type Wave = 0 | 1 | 2;
@@ -115,6 +166,23 @@ export class NightScene extends Phaser.Scene {
   private day!: RunSetup;
   private mode: PlayMode = 'campaign';
   private seed = 0;
+  /** Co-op: the room, this player's job, and whether this device only mirrors the host's shop. */
+  private room: CoopRoom | null = null;
+  private role: Role | null = null;
+  private guest = false;
+  /** The night being played (campaign: gameState.day; co-op: from the start message). */
+  private nightIndex = 0;
+  /** Co-op guest joined a night that was already running (no intro card). */
+  private late = false;
+  private nextUid = 0;
+  private snapIn = 0;
+  /** Co-op: who the next vampire bites (they take turns). */
+  private biteTurn: Role = 'baker';
+  /** Co-op guest: what the host said the thief did. */
+  private thiefOutcome: ThiefOutcome | null = null;
+  private keepSelectionUntil = 0;
+  /** Closes the intro card (the co-op guest's card closes when the host starts). */
+  private closeIntro: (() => void) | null = null;
   /** Seeded random streams (the league uses its seed, so every player gets the same night). */
   private rand!: { customers: Rand; orders: Rand; seats: Rand; gaps: Rand };
   /** Which wave the night is in (0 calm, 1 middle, 2 rush), to show a banner when it changes. */
@@ -170,6 +238,21 @@ export class NightScene extends Phaser.Scene {
 
   /** The settings of this run: the current campaign night, or the league (same kitchen for everyone). */
   private setup(): RunSetup {
+    if (this.mode === 'coop') {
+      const C = CONFIG.coop;
+      const night = C.nights[this.nightIndex];
+      const opened = C.nights.slice(0, this.nightIndex + 1).flatMap((n) => n.newIngredients);
+      return {
+        length: night.length,
+        goal: night.goal,
+        patience: night.patience,
+        seats: night.seats,
+        waves: night.waves,
+        specials: night.specials,
+        open: (id) => opened.includes(id),
+        gear: { ...C.gear },
+      };
+    }
     if (this.mode === 'league') {
       const L = CONFIG.league;
       return {
@@ -201,8 +284,20 @@ export class NightScene extends Phaser.Scene {
 
   init(data: NightStart = {}): void {
     this.mode = data.mode ?? 'campaign';
-    // the league seed is the challenge; a campaign night just needs some seed
-    this.seed = this.mode === 'league' ? (data.seed ?? leagueSeed()) : Math.floor(Math.random() * 2 ** 31);
+    // co-op: the room from the lobby; the host runs the shop, the guest's screen mirrors it
+    this.room = this.mode === 'coop' ? currentRoom : null;
+    this.guest = !!this.room && !this.room.isHost;
+    this.role = this.room ? (data.role ?? 'baker') : null;
+    this.nightIndex = this.mode === 'coop' ? (data.night ?? 0) : gameState.day;
+    this.late = !!data.late;
+    this.nextUid = 0;
+    this.snapIn = 0;
+    this.biteTurn = 'baker';
+    this.thiefOutcome = null;
+    this.keepSelectionUntil = 0;
+    this.closeIntro = null;
+    // the league seed is the challenge; a co-op night uses the host's seed; a campaign night just needs some seed
+    this.seed = this.mode === 'league' ? (data.seed ?? leagueSeed()) : this.mode === 'coop' && data.seed !== undefined ? data.seed : Math.floor(Math.random() * 2 ** 31);
     this.rand = {
       customers: stream(this.seed, LEAGUE_STREAM.customers),
       orders: stream(this.seed, LEAGUE_STREAM.orders),
@@ -255,7 +350,13 @@ export class NightScene extends Phaser.Scene {
     fadeIn(this);
     this.shop = new Shop(this);
     if (this.day.gear.garlic) this.shop.showGarlic();
-    this.hud = new Hud(this, this.day.goal, this.mode === 'league' ? T.leagueShort : T.day(gameState.day + 1), this.day.length);
+    this.hud = new Hud(this, this.day.goal, this.mode === 'league' ? T.leagueShort : T.day(this.nightIndex + 1), this.day.length);
+    if (this.role) {
+      // co-op: a little badge under the top bar says which job is mine
+      this.add
+        .text(16, 70, T.coopYouAre(this.role), { fontFamily: FONT, fontSize: '20px', color: '#ffe08a', fontStyle: 'bold', stroke: '#2b1d4f', strokeThickness: 5 })
+        .setDepth(DEPTH.hud);
+    }
     this.hud.onStar = (_i, x, y) => {
       sfx(this, 'star', 0.5);
       burst(this, x, y, 'star_04', { count: 10, tint: 0xffe066, gravity: 60 });
@@ -287,12 +388,19 @@ export class NightScene extends Phaser.Scene {
       this.events.off('cupcake-burned', onBurned);
     });
 
-    this.showIntro();
+    if (this.room) this.bindCoop(this.room);
+    // a guest who (re)joined a running night skips the intro: the next snapshot puts everything in place
+    if (this.late) this.phase = 'playing';
+    else this.showIntro();
   }
 
   update(_time: number, delta: number): void {
     if (this.phase !== 'playing') return;
     const dt = Math.min(delta, 100) / 1000;
+    if (this.guest) {
+      this.guestUpdate(dt);
+      return;
+    }
     // while the first-order guide runs, the day clock and new customers wait for the player
     const tutorial = this.tutorialCustomer !== null;
     if (!tutorial) this.elapsed += dt;
@@ -353,6 +461,7 @@ export class NightScene extends Phaser.Scene {
           this.breakStreak();
           c.leave('angry');
         }
+        this.emit({ k: 'left', slot: i, cid: c.uid, angry: c.kind !== 'ghost' });
         this.customers[i] = null;
       }
     });
@@ -370,7 +479,30 @@ export class NightScene extends Phaser.Scene {
       this.lastTick = whole;
       sfx(this, 'tick', 0.35);
     }
+    // co-op host: the partner's screen gets the whole shop about 10 times a second
+    if (this.room) {
+      this.snapIn -= dt;
+      if (this.snapIn <= 0) {
+        this.snapIn = CONFIG.coop.snapshotMs / 1000;
+        this.sendSnap();
+      }
+    }
     if (left <= 0) this.endDay();
+  }
+
+  /** Co-op guest: the host runs the shop; here the ovens and patience bars just move on smoothly between updates. */
+  private guestUpdate(dt: number): void {
+    this.elapsed += dt;
+    for (const oven of this.ovens) oven.update(dt);
+    this.customers.forEach((c) => c?.update(dt));
+    const left = this.day.length - this.elapsed;
+    this.hud.update(left, this.earned);
+    this.shop.setJar(this.earned / (this.day.goal * CONFIG.stars[CONFIG.stars.length - 1]));
+    const whole = Math.ceil(left);
+    if (whole <= 10 && whole > 0 && whole !== this.lastTick) {
+      this.lastTick = whole;
+      sfx(this, 'tick', 0.35);
+    }
   }
 
   // ---------------------------------------------------------------- setup
@@ -435,6 +567,7 @@ export class NightScene extends Phaser.Scene {
 
   /** The night's intro card: name, goal, the wave rhythm, and what is new tonight (one new thing at most). */
   private showIntro(): void {
+    if (this.mode === 'coop') return this.showCoopIntro();
     const cx = W / 2;
     const isLeague = this.mode === 'league';
     const night = CONFIG.nights[gameState.day];
@@ -559,6 +692,66 @@ export class NightScene extends Phaser.Scene {
     );
   }
 
+  /** Co-op intro card: the night, the story, my job. The host starts the night for both; the guest waits. */
+  private showCoopIntro(): void {
+    const cx = W / 2;
+    const night = CONFIG.coop.nights[this.nightIndex];
+    const panelW = 760;
+    const panelH = 470;
+    const cy = H / 2 - 30;
+    const cover = this.add.rectangle(cx, H / 2, W, H, 0x0a0618, 0.72).setDepth(DEPTH.overlay).setInteractive();
+    const panel = this.add.container(cx, cy).setDepth(DEPTH.overlay + 1);
+    const g = this.add.graphics();
+    drawPanel(g, panelW, panelH);
+    panel.add(g);
+    const top = -panelH / 2;
+    const text = (y: number, str: string, size: number, color: string, wrap = panelW - 90) =>
+      panel.add(this.add.text(0, y, str, { fontFamily: FONT, fontSize: `${size}px`, color, fontStyle: 'bold', align: 'center', wordWrap: { width: wrap }, lineSpacing: 4 }).setOrigin(0.5));
+    text(top + 50, T.coopNightTitle(this.nightIndex + 1, night.name), 42, '#ffb4d9');
+    text(top + 104, `${T.goal(this.day.goal)}   ·   ${this.clockAt(0)}`, 26, '#ffffff');
+    text(top + 190, T.coopStory[this.nightIndex] ?? '', 22, '#efe4ff');
+    const jobBg = this.add.graphics();
+    jobBg.fillStyle(0x000000, 0.22);
+    jobBg.fillRoundedRect(-panelW / 2 + 30, top + 268, panelW - 60, 150, 18);
+    panel.add(jobBg);
+    text(top + 310, T.coopYouAre(this.role ?? 'baker'), 30, '#ffe08a');
+    text(top + 372, T.coopJobInfo(this.role ?? 'baker'), 20, '#ffffff');
+
+    const start = () => {
+      sfx(this, 'night_start', 0.6);
+      cover.destroy();
+      panel.destroy();
+      btn?.destroy();
+      wait?.destroy();
+      this.closeIntro = null;
+      this.phase = 'playing';
+    };
+    this.closeIntro = start;
+    let btn: { destroy: () => void } | null = null;
+    let wait: Phaser.GameObjects.Text | null = null;
+    if (this.guest) {
+      wait = this.add
+        .text(cx, cy + panelH / 2 + 50, T.coopWaitHost, { fontFamily: FONT, fontSize: '26px', color: '#ffffff', fontStyle: 'bold', stroke: '#140d24', strokeThickness: 6 })
+        .setOrigin(0.5)
+        .setDepth(DEPTH.overlay + 2);
+      this.tweens.add({ targets: wait, alpha: 0.5, duration: 700, yoyo: true, repeat: -1 });
+    } else {
+      btn = makeButton(
+        this,
+        cx,
+        cy + panelH / 2 + 56,
+        300,
+        70,
+        T.startDay,
+        () => {
+          this.room?.send('go');
+          start();
+        },
+        { color: 'green', depth: DEPTH.overlay + 2, fontSize: 30 },
+      );
+    }
+  }
+
   /** A planned special monster is coming: a short tick sound (no text on screen while playing). */
   private warnSpecial(_id: SpecialId): void {
     sfx(this, 'tick', 0.5, 0.7);
@@ -579,6 +772,12 @@ export class NightScene extends Phaser.Scene {
   private pause(): void {
     if (this.phase !== 'playing' || this.scene.isPaused()) return;
     sfx(this, 'ui_click', 0.4);
+    // co-op: both devices stop together
+    if (this.room) {
+      this.room.send('pause');
+      this.pauseLocal();
+      return;
+    }
     // drop whatever is being dragged back where it was
     this.drag = null;
     this.ovens.forEach((o) => (o.held = false));
@@ -763,18 +962,135 @@ export class NightScene extends Phaser.Scene {
     floatText(this, x, y, msg, '#ffd166');
   }
 
+  // ---------------------------------------------------------------- actions (solo, host and guest)
+  //
+  // A click is first worked out on this device (which plate, which cupcake, with this player's own selection) into
+  // an Action with explicit places. Solo and host apply it right away; a co-op guest sends it to the host, who checks
+  // it (the role may do it, the places still fit) and applies it, then sends the new state back.
+
+  /** Run an action: right here (solo / host), or ask the host (co-op guest). */
+  private act(a: Action): void {
+    if (this.guest) {
+      this.room?.send('act', a);
+      return;
+    }
+    this.apply(a, this.role);
+  }
+
+  /** May this player do this? Bakers handle the doughs and ovens, decorators the frostings and toppings. */
+  private allowed(a: Action, by: Role | null): boolean {
+    if (!by) return true;
+    if (a.t === 'dough') return by === 'baker';
+    if (a.t === 'frost' || a.t === 'top') return by === 'decorator';
+    if ((a.t === 'move' || a.t === 'trash' || a.t === 'serve') && a.from.kind === 'oven') return by === 'baker';
+    return true;
+  }
+
+  /** Is this station mine? (Always, in single player.) Otherwise a short hint says it is the partner's job. */
+  private mine(job: Role, x: number, y: number): boolean {
+    if (!this.role || this.role === job) return true;
+    this.hint(job === 'baker' ? T.coopBakerJob : T.coopDecoratorJob, x, y);
+    return false;
+  }
+
+  /** Apply an action to the real shop (solo or host). Anything that no longer fits is ignored. */
+  private apply(a: Action, by: Role | null): void {
+    if (this.phase !== 'playing' || !this.allowed(a, by)) return;
+    switch (a.t) {
+      case 'dough': {
+        const slot = this.ovens.find((o) => !o.cupcake);
+        if (!slot) return;
+        sfx(this, 'bake_start', 0.5);
+        slot.start(a.id);
+        this.tutorialStarted = true;
+        break;
+      }
+      case 'move': {
+        const c = this.peek(a.from);
+        if (!c || c.bake === 'raw') return;
+        if (a.to.kind === 'plate') {
+          if (a.to.i >= this.plates.length || this.plates[a.to.i]) return;
+          this.plates[a.to.i] = this.removeFrom(a.from);
+        } else if (a.to.kind === 'tray') {
+          if (a.to.i >= this.tray.length || this.tray[a.to.i] || c.bake === 'burnt') return;
+          this.tray[a.to.i] = this.removeFrom(a.from);
+        } else return;
+        sfx(this, 'place', 0.45);
+        break;
+      }
+      case 'frost': {
+        const c = this.plates[a.plate];
+        if (!c || c.bake === 'burnt' || c.frosting) return;
+        c.frosting = a.id;
+        sfx(this, 'place', 0.45);
+        this.frostFx(a.plate, a.id);
+        this.emit({ k: 'frost', plate: a.plate, id: a.id });
+        break;
+      }
+      case 'top': {
+        const c = this.plates[a.plate];
+        if (!c || c.bake === 'burnt' || !c.frosting || c.topping) return;
+        c.topping = a.id;
+        sfx(this, 'place', 0.45, 1.25);
+        this.topFx(a.plate);
+        this.emit({ k: 'top', plate: a.plate });
+        break;
+      }
+      case 'trash': {
+        if (!this.peek(a.from)) return;
+        this.removeFrom(a.from);
+        this.trashFx();
+        this.emit({ k: 'trash' });
+        break;
+      }
+      case 'serve': {
+        const c = this.customers[a.slot];
+        if (!c || c.uid !== a.cid) return;
+        this.serve(a.from, c);
+        break;
+      }
+    }
+    // a cupcake this player had picked may have been moved by the partner
+    if (this.selected && !this.peek(this.selected)) this.select(null);
+    else this.refreshItems();
+    this.sendSnap();
+  }
+
+  private frostFx(plate: number, id: FrostingId): void {
+    burst(this, PLATES[plate].x, PLATES[plate].bottom - ON_PLATE - 20, 'circle_05', { count: 7, tint: frostingInfo(id).color, gravity: 260, speed: [40, 120], scale: [0.18, 0.04], additive: false });
+  }
+
+  private topFx(plate: number): void {
+    burst(this, PLATES[plate].x, PLATES[plate].bottom - ON_PLATE - 36, 'spark_05', { count: 8, tint: 0xfff0a8, gravity: 120, speed: [50, 140], scale: [0.2, 0.04] });
+  }
+
+  private trashFx(): void {
+    sfx(this, 'trash', 0.5);
+    this.trashFlap();
+    burst(this, TRASH.x, TRASH.y - 20, 'smoke_05', { count: 5, tint: 0x9aa0b4, gravity: -30, speed: [20, 70], scale: [0.2, 0.5], additive: false });
+  }
+
+  /** Pick a place as this player's selection (on a co-op guest it is kept a moment while the host catches up). */
+  private pickLater(loc: Loc | null): void {
+    this.select(loc);
+    if (this.guest && loc) this.keepSelectionUntil = this.time.now + 700;
+  }
+
+  // ---------------------------------------------------------------- player clicks
+
   private onDough(id: DoughId): void {
     if (this.blocked()) return;
+    const b = this.bowls[DOUGHS.findIndex((d) => d.id === id)];
+    if (!this.mine('baker', b.x, b.y - 96)) return;
     const slot = this.ovens.find((o) => !o.cupcake);
     if (!slot) {
       this.ovens.forEach((o) => o.shake());
-      this.bowls.forEach((b) => b.shake());
+      this.bowls.forEach((s) => s.shake());
       this.hint(T.ovenFull, STATION_X.oven[0] + 60, LAYOUT.stationY - 100);
       return;
     }
-    sfx(this, 'bake_start', 0.5);
-    slot.start(id);
-    this.tutorialStarted = true;
+    if (this.guest) sfx(this, 'bake_start', 0.5);
+    this.act({ t: 'dough', id });
   }
 
   /** Mouse down on an oven: a baked cake waits for the release (click = to a plate, drag = anywhere). */
@@ -787,6 +1103,7 @@ export class NightScene extends Phaser.Scene {
     if (this.blocked()) return;
     const c = slot.cupcake;
     if (!c) return;
+    if (!this.mine('baker', slot.x, slot.y - 96)) return;
     if (c.bake === 'raw') {
       this.hint(T.stillBaking, slot.x, slot.y - 96);
       return;
@@ -794,20 +1111,14 @@ export class NightScene extends Phaser.Scene {
     const index = this.ovens.indexOf(slot);
     const free = this.plates.indexOf(null);
     if (free < 0) {
-      // every plate is busy: a burnt cupcake can still be selected so the trash can takes it
-      if (c.bake === 'burnt') {
-        this.select({ kind: 'oven', i: index });
-        this.hint(T.burntSelected, slot.x, slot.y - 96);
-      } else {
-        // a baked cake can wait on the tray: select it so a click on a free tray slot takes it
-        this.select({ kind: 'oven', i: index });
-        this.hint(T.plateFullTray, slot.x, slot.y - 96);
-      }
+      // every plate is busy: select it, so the trash (burnt) or a free tray slot (baked) takes it
+      this.select({ kind: 'oven', i: index });
+      this.hint(c.bake === 'burnt' ? T.burntSelected : T.plateFullTray, slot.x, slot.y - 96);
       return;
     }
     sfx(this, 'pickup', 0.5);
-    this.plates[free] = slot.take();
-    this.select({ kind: 'plate', i: free });
+    this.act({ t: 'move', from: { kind: 'oven', i: index }, to: { kind: 'plate', i: free } });
+    this.pickLater({ kind: 'plate', i: free });
   }
 
   private onPlate(i: number): void {
@@ -825,9 +1136,10 @@ export class NightScene extends Phaser.Scene {
   private moveToPlate(from: Loc, i: number): void {
     const c = this.peek(from);
     if (this.plates[i] || !c || c.bake === 'raw') return;
-    this.plates[i] = this.removeFrom(from);
-    sfx(this, 'place', 0.45);
-    this.select({ kind: 'plate', i });
+    if (from.kind === 'oven' && !this.mine('baker', PLATES[i].x, PLATES[i].bottom - 130)) return;
+    if (this.guest) sfx(this, 'place', 0.45);
+    this.act({ t: 'move', from, to: { kind: 'plate', i } });
+    this.pickLater({ kind: 'plate', i });
   }
 
   /**
@@ -842,29 +1154,27 @@ export class NightScene extends Phaser.Scene {
 
   private onFrosting(id: FrostingId, bx: number, by: number): void {
     if (this.blocked()) return;
+    if (!this.mine('decorator', bx, by - 96)) return;
     const i = this.workPlate((c) => !c.frosting);
     const c = i >= 0 ? this.plates[i] : null;
     if (!c) return this.hint(T.plateEmpty, bx, by - 96);
     if (c.bake === 'burnt') return this.hint(T.burntNoDecorate, bx, by - 96);
     if (c.frosting) return this.hint(T.alreadyFrosted, bx, by - 96);
-    c.frosting = id;
-    sfx(this, 'place', 0.45);
-    burst(this, PLATES[i].x, PLATES[i].bottom - ON_PLATE - 20, 'circle_05', { count: 7, tint: frostingInfo(id).color, gravity: 260, speed: [40, 120], scale: [0.18, 0.04], additive: false });
-    this.refreshItems();
+    if (this.guest) sfx(this, 'place', 0.45);
+    this.act({ t: 'frost', id, plate: i });
   }
 
   private onTopping(id: ToppingId, bx: number, by: number): void {
     if (this.blocked()) return;
+    if (!this.mine('decorator', bx, by - 96)) return;
     const i = this.workPlate((c) => !!c.frosting && !c.topping);
     const c = i >= 0 ? this.plates[i] : null;
     if (!c) return this.hint(T.plateEmpty, bx, by - 96);
     if (c.bake === 'burnt') return this.hint(T.burntNoDecorate, bx, by - 96);
     if (!c.frosting) return this.hint(T.frostingFirst, bx, by - 96);
     if (c.topping) return this.hint(T.alreadyTopped, bx, by - 96);
-    c.topping = id;
-    sfx(this, 'place', 0.45, 1.25);
-    burst(this, PLATES[i].x, PLATES[i].bottom - ON_PLATE - 36, 'spark_05', { count: 8, tint: 0xfff0a8, gravity: 120, speed: [50, 140], scale: [0.2, 0.04] });
-    this.refreshItems();
+    if (this.guest) sfx(this, 'place', 0.45, 1.25);
+    this.act({ t: 'top', id, plate: i });
   }
 
   /** The selected plate if its cupcake is finished, otherwise the first plate with a finished one (-1 = none). */
@@ -901,8 +1211,9 @@ export class NightScene extends Phaser.Scene {
     if (!c || this.tray[slot]) return;
     if (c.bake === 'burnt') return this.hint(T.burntNoTray, STATION_X.tray[slot], LAYOUT.trayY - 70);
     if (c.bake === 'raw') return;
-    this.tray[slot] = this.removeFrom(from);
-    sfx(this, 'place', 0.45);
+    if (from.kind === 'oven' && !this.mine('baker', STATION_X.tray[slot], LAYOUT.trayY - 70)) return;
+    if (this.guest) sfx(this, 'place', 0.45);
+    this.act({ t: 'move', from, to: { kind: 'tray', i: slot } });
     this.select(null);
   }
 
@@ -912,11 +1223,10 @@ export class NightScene extends Phaser.Scene {
     const full = this.plates.flatMap((c, i) => (c ? [i] : []));
     const loc: Loc | null = this.selected ?? (full.length === 1 ? { kind: 'plate', i: full[0] } : null);
     if (!loc || !this.peek(loc)) return this.hint(T.nothingToTrash, TRASH.x - 60, TRASH.y - 50);
-    this.removeFrom(loc);
+    if (loc.kind === 'oven' && !this.mine('baker', TRASH.x - 60, TRASH.y - 50)) return;
+    if (this.guest) this.trashFx();
+    this.act({ t: 'trash', from: loc });
     this.select(null);
-    sfx(this, 'trash', 0.5);
-    this.trashFlap();
-    burst(this, TRASH.x, TRASH.y - 20, 'smoke_05', { count: 5, tint: 0x9aa0b4, gravity: -30, speed: [20, 70], scale: [0.2, 0.5], additive: false });
   }
 
   private onCustomer(c: Customer): void {
@@ -934,10 +1244,16 @@ export class NightScene extends Phaser.Scene {
     if (!loc || !item) return this.hint(T.nothingToServe, c.x, c.y - 10);
     if (item.bake === 'burnt') return this.hint(T.burntNoServe, c.x, c.y - 10);
     if (!isFinished(item)) return this.hint(T.notFinished, c.x, c.y - 10);
+    this.act({ t: 'serve', from: loc, slot: c.slot, cid: c.uid });
+    this.select(null);
+  }
 
+  /** Give the cupcake at `loc` to customer `c` (solo / host): pay and tip, or a wrong cupcake. */
+  private serve(loc: Loc, c: Customer): void {
+    const item = this.peek(loc);
+    if (!item || item.bake === 'burnt' || !isFinished(item)) return;
     const from = this.locPos(loc);
     this.removeFrom(loc);
-    this.select(null);
 
     if (matchesOrder(item, c.order)) {
       // correct cupcake: always $5, plus a tip that depends on the customer's mood right now
@@ -949,19 +1265,25 @@ export class NightScene extends Phaser.Scene {
       this.addStreak();
       this.customers[c.slot] = null;
       c.lock();
+      this.emit({ k: 'pay', slot: c.slot, cid: c.uid, item, from, pay, tip });
       if (c.kind === 'ghost') this.serveGhost(c, item, pay, tip);
       else this.serveHappy(c, item, from, pay, tip);
     } else {
       // wrong cupcake: it vanishes and the customer loses 20% of their patience (no money penalty)
       this.stats.wrong++;
       this.breakStreak();
-      sfx(this, 'serve_wrong', 0.5);
-      this.flyCupcake(item, from, { x: c.x, y: c.y - 10 }, 240, () =>
-        burst(this, c.x, c.y - 20, 'smoke_05', { count: 7, tint: 0xff4d6d, gravity: -40, speed: [30, 110], scale: [0.25, 0.6], additive: false }),
-      );
+      this.emit({ k: 'wrong', slot: c.slot, cid: c.uid, item, from });
+      this.wrongFx(c, item, from);
       c.hitPatience(CONFIG.wrongOrderPatiencePenalty);
-      c.shake();
     }
+  }
+
+  private wrongFx(c: Customer, item: CupcakeData, from: { x: number; y: number }): void {
+    sfx(this, 'serve_wrong', 0.5);
+    this.flyCupcake(item, from, { x: c.x, y: c.y - 10 }, 240, () =>
+      burst(this, c.x, c.y - 20, 'smoke_05', { count: 7, tint: 0xff4d6d, gravity: -40, speed: [30, 110], scale: [0.25, 0.6], additive: false }),
+    );
+    c.shake();
   }
 
   private serveHappy(c: Customer, item: CupcakeData, from: { x: number; y: number }, pay: number, tip: number): void {
@@ -1086,9 +1408,10 @@ export class NightScene extends Phaser.Scene {
     const order = randomOrder(this.day.open, this.rand.orders);
     // now and then a regular customer leaves the flavors to the player (not on night 1 or for the guided first order)
     const guided = this.tutorialOn && !this.tutorialCustomer;
-    const surpriseOk = !kind && !guided && (this.mode === 'league' || gameState.day >= 1);
+    const surpriseOk = !kind && !guided && (this.mode === 'league' || this.nightIndex >= 1);
     if (surpriseOk && this.rand.orders() < CONFIG.surpriseChance) order.surprise = true;
     const customer = new Customer(this, slot, LAYOUT.customerSlotsX[slot], def, this.day.patience, order, (cust) => this.onCustomer(cust));
+    customer.uid = ++this.nextUid;
     this.customers[slot] = customer;
     // the very first regular customer of the very first day is the one the guide follows
     if (this.tutorialOn && !this.tutorialCustomer && !kind) {
@@ -1109,6 +1432,13 @@ export class NightScene extends Phaser.Scene {
     }
     // he lunges at the player (grows and comes closer); the bite lands when he arrives and he stays for its whole length
     c.lunge(CONFIG.biteSec * 1000);
+    // co-op: he bites one of the two bakers (they take turns); the other one keeps the shop going
+    const target = this.biteTurn;
+    if (this.role) {
+      this.biteTurn = otherRole(target);
+      this.emit({ k: 'bite', slot: c.slot, cid: c.uid, target });
+      if (target !== this.role) return;
+    }
     this.time.delayedCall(LUNGE_ARRIVE_MS, () => {
       if (this.phase === 'playing') this.bite();
     });
@@ -1169,6 +1499,7 @@ export class NightScene extends Phaser.Scene {
     if (free.length === 0) return false;
     const seat = pick(this.rand.seats, free);
     this.thiefSeat = seat;
+    this.emit({ k: 'thief', seat });
     const thief = new Thief(this);
     this.thieves.push(thief);
     playVoice(this, 'thief');
@@ -1179,6 +1510,7 @@ export class NightScene extends Phaser.Scene {
         // at most one ready cupcake; if it was served in the meantime he waits for the next one
         const loot = this.thiefLoot().slice(0, CONFIG.thiefSteals);
         if (loot.length === 0) return 'wait';
+        this.emit({ k: 'steal', item: loot[0].c, from: loot[0].loc });
         for (const { c, loc } of loot) {
           this.flyCupcake(c, this.locPos(loc), { x: thief.x, y: thief.y - 20 }, 320);
           this.removeFrom(loc);
@@ -1253,12 +1585,211 @@ export class NightScene extends Phaser.Scene {
     this.refreshItems();
   }
 
+  // ---------------------------------------------------------------- co-op: two devices, one shop
+
+  /** Host: tell the partner something happened (money, a wrong cupcake, a bite, the thief, the end...). */
+  private emit(ev: CoopEvent): void {
+    if (this.room && !this.guest) this.room.send('ev', ev);
+  }
+
+  /** Host: the whole shop state for the partner's screen. */
+  private sendSnap(): void {
+    if (!this.room || this.guest) return;
+    const snap: Snap = {
+      e: this.elapsed,
+      m: this.earned,
+      p: this.plates,
+      t: this.tray,
+      o: this.ovens.map((o) => (o.cupcake ? { c: o.cupcake, el: o.elapsed } : null)),
+      c: this.customers.map((c) => (c ? { id: c.uid, d: c.def.id, or: c.order, pa: c.patience } : null)),
+    };
+    this.room.send('snap', snap);
+  }
+
+  /** Listen to the room for this night (both sides) and handle the partner coming and going. */
+  private bindCoop(r: CoopRoom): void {
+    bindRoom(
+      this,
+      r,
+      {
+        act: (a: Action) => {
+          if (!this.guest && this.role) this.apply(a, otherRole(this.role));
+        },
+        snap: (s: Snap) => {
+          if (this.guest) this.applySnap(s);
+        },
+        ev: (ev: CoopEvent) => {
+          if (this.guest) this.onCoopEvent(ev);
+        },
+        go: () => {
+          if (this.guest && this.phase === 'intro') this.closeIntro?.();
+        },
+        pause: () => this.pauseLocal(),
+        resume: () => this.resumeLocal(),
+        hello: (h: { inNight: boolean }) => {
+          // the partner (re)joined during the night: send them into it if needed, then carry on together
+          if (this.guest || this.phase === 'ended') return;
+          if (!h.inNight) r.send('start', { night: this.nightIndex, seed: this.seed, hostRole: this.role, late: true });
+          this.sendSnap();
+          this.resumeLocal();
+          r.send('resume');
+        },
+        bye: () => this.partnerGone(),
+      },
+      (here) => {
+        if (here) {
+          if (this.guest) r.send('hello', { inNight: true });
+        } else this.partnerGone();
+      },
+    );
+  }
+
+  /** The partner left or lost the connection: both wait (the pause menu shows it and offers to leave). */
+  private partnerGone(): void {
+    if (this.phase === 'ended') return;
+    this.pauseLocal(true);
+  }
+
+  /** Guest: draw the shop as the host sees it (keeping objects that did not change, so drags are not cut). */
+  private applySnap(s: Snap): void {
+    this.elapsed = s.e;
+    this.earned = s.m;
+    s.p.forEach((c, i) => {
+      if (i < this.plates.length && !sameCupcake(this.plates[i], c)) this.plates[i] = c;
+    });
+    s.t.forEach((c, i) => {
+      if (i < this.tray.length && !sameCupcake(this.tray[i], c)) this.tray[i] = c;
+    });
+    s.o.forEach((o, i) => this.ovens[i]?.mirror(o?.c ?? null, o?.el ?? 0));
+    s.c.forEach((sc, slot) => {
+      const cur = this.customers[slot];
+      if (cur && (!sc || sc.id !== cur.uid)) {
+        cur.leave('happy');
+        this.customers[slot] = null;
+      }
+      if (sc && !this.customers[slot]) {
+        const def = monsterById(sc.d);
+        if (!def) return;
+        const c = new Customer(this, slot, LAYOUT.customerSlotsX[slot], def, this.day.patience, sc.or, (cust) => this.onCustomer(cust));
+        c.uid = sc.id;
+        this.customers[slot] = c;
+        sfx(this, 'customer_arrive', 0.25);
+        if (def.sprite) this.time.delayedCall(250, () => playVoice(this, def.sprite as VoiceId));
+      }
+      if (sc) this.customers[slot]!.patience = sc.pa;
+    });
+    // my selection is gone (the partner used that cupcake), unless I just picked it and the host is catching up
+    if (this.selected && !this.peek(this.selected) && this.time.now > this.keepSelectionUntil) this.select(null);
+    else this.refreshItems();
+  }
+
+  /** Guest: something happened on the host's side; show it here too. */
+  private onCoopEvent(ev: CoopEvent): void {
+    const cust = (slot: number, cid: number) => {
+      const c = this.customers[slot];
+      return c && c.uid === cid ? c : null;
+    };
+    switch (ev.k) {
+      case 'pay': {
+        const c = cust(ev.slot, ev.cid);
+        if (!c) return;
+        this.customers[ev.slot] = null;
+        c.lock();
+        if (c.kind === 'ghost') this.serveGhost(c, ev.item, ev.pay, ev.tip);
+        else this.serveHappy(c, ev.item, ev.from, ev.pay, ev.tip);
+        return;
+      }
+      case 'wrong': {
+        const c = cust(ev.slot, ev.cid);
+        if (c) this.wrongFx(c, ev.item, ev.from);
+        return;
+      }
+      case 'left': {
+        const c = cust(ev.slot, ev.cid);
+        if (!c) return;
+        sfx(this, 'customer_left', 0.4);
+        c.leave(ev.angry ? 'angry' : 'happy');
+        this.customers[ev.slot] = null;
+        return;
+      }
+      case 'frost':
+        this.frostFx(ev.plate, ev.id);
+        return;
+      case 'top':
+        this.topFx(ev.plate);
+        return;
+      case 'trash':
+        this.trashFx();
+        return;
+      case 'bite': {
+        const c = cust(ev.slot, ev.cid);
+        c?.lunge(CONFIG.biteSec * 1000);
+        if (ev.target === this.role) this.time.delayedCall(LUNGE_ARRIVE_MS, () => this.bite());
+        return;
+      }
+      case 'thief':
+        this.guestThief(ev.seat);
+        return;
+      case 'steal': {
+        const t = this.thieves[0];
+        if (!t) return;
+        this.thiefOutcome = 'steal';
+        this.flyCupcake(ev.item, this.locPos(ev.from), { x: t.x, y: t.y - 20 }, 320);
+        this.time.delayedCall(320, () => t.holdCupcake(ev.item));
+        return;
+      }
+      case 'end':
+        this.endDay(T.dayOver, ev.end);
+        return;
+    }
+  }
+
+  /** Guest: the thief walks in as on the host's screen; he grabs when the host says so. */
+  private guestThief(seat: number): void {
+    const thief = new Thief(this);
+    this.thieves.push(thief);
+    this.thiefOutcome = null;
+    playVoice(this, 'thief');
+    thief.run(
+      LAYOUT.customerSlotsX[seat],
+      (): ThiefOutcome => this.thiefOutcome ?? 'wait',
+      () => {
+        this.thieves = this.thieves.filter((t) => t !== thief);
+      },
+      () => thief.vanish(),
+    );
+  }
+
+  /** Pause here (the partner paused, or left: then `waiting` says so on the pause menu). */
+  private pauseLocal(waiting = false): void {
+    if (this.phase !== 'playing') return;
+    if (this.scene.isPaused()) {
+      if (waiting) this.scene.get('Pause').events.emit('coop-waiting', true);
+      return;
+    }
+    this.drag = null;
+    this.ovens.forEach((o) => (o.held = false));
+    this.dragGfx.setVisible(false);
+    this.refreshItems();
+    this.scene.pause();
+    this.scene.launch('Pause', { coop: true, waiting });
+  }
+
+  private resumeLocal(): void {
+    if (!this.scene.isPaused()) return;
+    this.scene.stop('Pause');
+    this.scene.resume();
+  }
+
   // ---------------------------------------------------------------- end of day
 
   /** End the day: when time runs out, or early when all 3 stars are earned (then `title` says so). */
-  private endDay(title: string = T.dayOver): void {
+  private endDay(title: string = T.dayOver, given?: NightEnd): void {
     if (this.phase === 'ended') return;
     this.phase = 'ended';
+    // co-op: both show the same result (the host's numbers)
+    const end: NightEnd = given ?? { mode: this.mode, seed: this.seed, earned: this.earned, stats: this.stats, night: this.nightIndex };
+    this.emit({ k: 'end', end });
     this.select(null);
     // no new customers; everyone at the counter leaves
     this.customers.forEach((c, i) => {
@@ -1275,7 +1806,6 @@ export class NightScene extends Phaser.Scene {
       .setDepth(DEPTH.overlay)
       .setScale(0.3);
     this.tweens.add({ targets: t, scale: 1, duration: 450, ease: 'Back.easeOut' });
-    const end: NightEnd = { mode: this.mode, seed: this.seed, earned: this.earned, stats: this.stats };
     this.time.delayedCall(1500, () => fadeOutThen(this, () => this.scene.start('Summary', end)));
   }
 }

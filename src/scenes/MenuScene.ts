@@ -53,17 +53,17 @@ export class MenuScene extends Phaser.Scene {
     // campaign: continue a saved game, open the map of a finished one, or start fresh
     const hasSave = canContinue() || progress.finished;
     if (canContinue()) {
-      makeButton(this, W / 2 - 180, 500, 340, 86, T.continueNight(gameState.unlocked + 1), () => {
+      makeButton(this, W / 2 - 320, 500, 300, 86, T.continueNight(gameState.unlocked + 1), () => {
         fadeOutThen(this, () => (progress.resumeAt === 'shop' ? this.scene.start('Decorate', { from: 'between' }) : this.scene.start('Map')));
-      }, { color: 'green', fontSize: 32, depth: DEPTH.hud });
+      }, { color: 'green', fontSize: 28, depth: DEPTH.hud });
     } else if (progress.finished) {
-      makeButton(this, W / 2 - 180, 500, 340, 86, T.campaignMap, () => fadeOutThen(this, () => this.scene.start('Map')), { color: 'green', fontSize: 34, depth: DEPTH.hud });
+      makeButton(this, W / 2 - 320, 500, 300, 86, T.campaignMap, () => fadeOutThen(this, () => this.scene.start('Map')), { color: 'green', fontSize: 30, depth: DEPTH.hud });
     } else {
       makeButton(
         this,
-        W / 2 - 180,
+        W / 2 - 320,
         500,
-        340,
+        300,
         86,
         T.play,
         () => {
@@ -74,14 +74,16 @@ export class MenuScene extends Phaser.Scene {
       );
     }
     // the replayable race (same challenge for everyone today); its best score is shown under it
-    makeButton(this, W / 2 + 180, 500, 340, 86, T.league, () => fadeOutThen(this, () => this.scene.start('Night', { mode: 'league' })), {
+    // two devices, one bakery (co-op story)
+    makeButton(this, W / 2, 500, 300, 86, T.playTogether, () => fadeOutThen(this, () => this.scene.start('Coop', {})), { tint: 0xff8fc7, fontSize: 30, depth: DEPTH.hud });
+    makeButton(this, W / 2 + 320, 500, 300, 86, T.league, () => fadeOutThen(this, () => this.scene.start('Night', { mode: 'league' })), {
       color: 'blue',
-      fontSize: 32,
+      fontSize: 28,
       depth: DEPTH.hud,
     });
     if (league.best > 0) {
       this.add
-        .text(W / 2 + 180, 552, T.leagueBestShort(league.best), { fontFamily: FONT, fontSize: '17px', color: '#ffe08a', fontStyle: 'bold', stroke: '#2b1d4f', strokeThickness: 4 })
+        .text(W / 2 + 320, 552, T.leagueBestShort(league.best), { fontFamily: FONT, fontSize: '17px', color: '#ffe08a', fontStyle: 'bold', stroke: '#2b1d4f', strokeThickness: 4 })
         .setOrigin(0.5)
         .setDepth(DEPTH.hud);
     }

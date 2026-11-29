@@ -63,6 +63,42 @@ Tüm sayılar tek yerde: `src/data/gameConfig.ts` (`CONFIG`).
 - **Müzik (ekip isteği):** `src/music.ts` müziği kodla (Web Audio) üretir; dosya/lisans yok. Özgün, yumuşak Cadılar Bayramı ninnisi (ekip "daha soft, uuu'lu" istedi): Re minör, 92 bpm; yavaş çelesta arpeji, kadife bas, üstte "uuu" diyen hayalet korosu (iki hafif kaydırılmış üçgen dalga + 400/880 Hz "u" sesli harf filtreleri; testere dalga cızırtılıydı, ekip istemedi; titreme, notaya süzülme, sonda iç çekiş; yazılan melodinin bir oktav altında), ara sıra çok hafif ve boğuk rüzgâr, hepsinde hafif yankı, en sonda 2200 Hz alçak geçiren filtre (cızırtı olmasın); 16 ölçü (~42 sn) döngü. Ölçülen tepe ~0,15, enerjinin ~%75'i koro bandında. `PreloadScene.create` bir kez başlatır, Phaser ses yöneticisine bağlı olduğu için ses düğmesi (mute) müziği de kapatır. Ses seviyesi `VOLUME` (0.2). İlk tıklamaya kadar tarayıcı sesi kilitli tutar. Müzik Claude tarafından dinlenemedi, ekip dinleyip onaylamalı.
 - **Açılmamış malzemeler gizli (ekip isteği):** açılmamış hamur/krema/süs hiç görünmez; üst hamur masası resmi o masadan bir hamur açılana kadar gizli; krema torbalarından yalnızca ilk üçü açıkken cepte ortalanır (`stations.ts` `finish`, `NightScene.createStations`).
 - **Çöp kutusu:** ekibin yeni çizimi, kutu (`trash.png`) ve kapak (`trash_lid.png`) olarak ikiye bölündü (`TRASH_PIC`) (`createTrash`): fare üstündeyken kapak aralanır, bir şey atılınca kapak çırpar ve kutu zıplar; altında gölge.
+- **Two Bakers (2 oyunculu ortak hikâye modu, iki cihaz; ayrıntı [docs/multiplayer-plan.md](docs/multiplayer-plan.md)):**
+  - **Menü ve lobi:** menüde orta düğme "Play together" → `CoopScene` (lobi).
+    - Ev sahibi "Host a game" ile 4 harfli oda kodu ve davet linki alır (`…/BooCake/?room=CODE`, "Copy link").
+    - Arkadaş linki açar (`PreloadScene` adresteki `?room`'u görünce doğrudan lobiye gider) ya da "Join with code" ile ekrandaki harf düğmelerinden kodu girer.
+    - Ev sahibi geceyi (`<` `>`) ve rolünü ("Swap jobs") seçip Start'a basar.
+  - **Roller:** Fırıncı = hamur ve fırın; Süsleyici = krema ve süs. Tabak, tepsi, çöp ve servis ortak. Başkasının istasyonuna tıklayınca "That's the Baker's job!" ipucu çıkar. Sol üstte "You: Baker" rozeti var.
+  - **Bağlantı:**
+    - Supabase Realtime (broadcast + presence; tablo yok). Proje `BooCake`, bölge Tokyo. Kodda yalnızca herkese açık publishable key var (`src/net/coop.ts`).
+    - Kütüphane `@supabase/supabase-js`; bağlantı yalnızca co-op'a girilince açılır.
+    - Gidiş-dönüş ~180 ms (ölçüldü).
+    - Ücretsiz proje 7 gün kullanılmazsa duraklar; sunumdan önce Supabase panelinden kontrol edilip gerekiyorsa **Restore** denmeli.
+  - **Mimari: ev sahibi otorite.**
+    - Ev sahibinin `NightScene`'i oyunu çalıştırır.
+    - Oyuncu tıklamaları önce kendi cihazında açık yerli bir **hamleye** çevrilir: `Action` = `dough` / `move` / `frost` / `top` / `trash` / `serve` (`NightScene.act`).
+    - Tek kişilik oyunda ve ev sahibinde hamle hemen uygulanır (`apply`, rol izni `allowed`). Misafir hamleyi ev sahibine gönderir.
+    - Ev sahibi her hamleden sonra ve saniyede 10 kez tüm dükkânı gönderir (`Snap`: tabaklar, tepsi, fırınlar, müşteriler, süre, para). Anlık olaylar ayrıca gider (`CoopEvent`: `pay`, `wrong`, `left`, `frost`/`top`/`trash` efektleri, `bite`, `thief`/`steal`, `end`).
+    - Misafirin ekranı "ayna"dır:
+      - Fırın ve sabır çubukları aradaki boşlukta yerelde ilerler; düzeltme `OvenSlot.mirror` ile yapılır.
+      - Müşteriler `uid` ile eşlenir.
+      - Değişmeyen kek nesneleri korunur, böylece sürükleme kesilmez.
+      - Kendi seçimi yereldir.
+  - **Co-op kuralları:**
+    - Herkese aynı mutfak: 2 fırın, 4 tabak, sarımsak/güvenlik yok (`CONFIG.coop.gear`).
+    - Geceler kampanyanınkiyle aynı (malzemeler ve canavar anları), ama hedef x1,7 (5'e yuvarlanır), müşteri aralığı x0,68, 3 koltuk (`CONFIG.coop.nights`).
+    - Vampir sırayla oyunculardan birini ısırır, diğeri dükkânı yürütür.
+    - Her gecenin giriş kartında hikâye metni (`T.coopStory`) ve rol açıklaması var. Gece "Start night" ile başlar; bu düğme yalnızca ev sahibinde var, misafirin kartı "Waiting for your partner to start..." yazar.
+  - **Durdurma ve kopma:**
+    - Biri durdurursa ikisi durur, biri devam ettirince ikisi devam eder (`PauseScene` co-op hâli: Resume + Leave game).
+    - Ortak kopunca oyun iki tarafta da durur, "Your partner left the game / Waiting for your partner..." yazar.
+    - Misafir aynı linkle geri gelince `hello` gönderir; ev sahibi onu `late: true` ile geceye sokar (giriş kartı atlanır) ve devam edilir.
+  - **Özet ve ilerleme:**
+    - Gece sonunda iki taraf da ev sahibinin sonucunu görür.
+    - Ev sahibi "Next night" / "Play again" seçer, misafir otomatik takip eder; "Leave game" odadan çıkar.
+    - Co-op ilerlemesi (açılan gece, yıldızlar) yalnızca ev sahibinin tarayıcısında, kayıttaki `coop` alanında (`coopProgress`).
+  - **Çevrimdışı:** tek dosya `BooCake.html` internetsiz açılırsa lobi "Can't connect" der.
+  - **Henüz yok:** QR kod (ek kütüphane gerekir), ortağın tıkladığı yerin gösterilmesi, hikâye çizimleri (metin var).
 - **Yok:** Frankenstein (opsiyonel), en iyi skor tablosu.
 
 ## Kod yapısı
@@ -78,6 +114,8 @@ Tüm sayılar tek yerde: `src/data/gameConfig.ts` (`CONFIG`).
 - Tarayıcı panelinde (gizliyken) oyun ~3 fps çalışır; Vite, değişen modülleri `?t=` ekiyle yükler: `gameState`'e erişmek için `performance.getEntriesByType('resource')` içinden `GameState.ts?t=...` adresini import et (eki olmayan adres ayrı bir kopya verir). Ekran görüntüsünden önce `cameras.main.resetFX()` + tek seferlik tween'leri `complete()` etmezsen sahne yarı saydam (fade ortasında) görünür; zamanlı testlerde başsız Edge kullan. `game.scene.start()` açık sahneyi kapatmaz, `scene.scene.start()` kullan.
 - Test edilen (çok eski sürüm, 4 günlük yapı): pişirme/yanma, çöp, tepsi, yanlış sipariş, bahşiş, vampir ısırığı/sarımsak, hayalet, hırsız/güvenlik, özet → dükkân → sonraki gün, 3. fırın, final, tek dosya build'in gerçek tıklamayla oynanması.
 - Test edilen (Kampanya v2, başsız Edge): eski kaydın geçişi, ödeme kuralları (ilk geçiş / yıldız rekoru / tekrar), hedeflerle ekonomi ($75 / $113), 5 gecenin giriş kartları, dalga geçişi (%30), planlı özel canavarlar ve uyarılar, hırsızın tek kek çalması ve boş tepside eli boş gitmesi, 2 sn ısırık, hayaletin kaçan sayılmaması, seri, 3. yıldızda gecenin sürmesi, lig seed tekrarı (aynı seed = aynı 8 müşteri/sipariş/koltuk, farklı seed = farklı), lig skoru ve en iyi skor kaydı, özet/dükkân/menü ekranları, `npm run build`.
+- Test edilen (Two Bakers, gerçek Supabase odası üzerinden iki ayrı başsız Edge): oda kurma ve davet linkiyle katılma, iki tarafın birbirini görmesi, Start ile iki cihazın aynı geceye girmesi, rollerin dağılması, Süsleyici'nin hamur koyamaması, ev sahibinin fırını misafirde görünmesi, misafirin krema/süs koyup servis etmesi ve paranın iki tarafta artması, ortak durdurma/devam, misafirin kopup aynı linkle geceye geri dönmesi, gece sonu özetinin iki tarafta açılması ve co-op ilerlemesinin kaydedilmesi, ev sahibinin "Play again"iyle misafirin de yeni geceye geçmesi, vampirin sırayla önce Fırıncı'yı sonra Süsleyici'yi ısırması, hırsızın misafirin ekranında da görünüp tepsideki keki alması; tek kişilik oyunun hamle katmanından sonra aynı çalışması; `npm run build`.
+- Test edilmeyen: Two Bakers'ın gerçek telefon/tablet ve okul ağında denenmesi, "Join with code" klavyesinin elle kullanımı, iki kişilik gecelerin dengesi.
 - Test edilmeyen: yeni 5 gecenin elle baştan sona oynanıp dengesinin hissedilmesi (sürelerin ve hedeflerin gerçekten "rahat başlayıp heyecanlı bitme" hissi), yüz ifadeleri, ilk sipariş rehberi ve yeni 1. gün/sabır ayarları (henüz oynanmadı); tam 150 sn'lik bir günün elle baştan sona oynanması ve denge (hedefler/sürelerin hissi); sesler (dinlenmedi).
 
 ## Çalışma kuralları
