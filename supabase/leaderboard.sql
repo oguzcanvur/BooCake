@@ -67,9 +67,9 @@ begin
      or p_seed > to_char(now() + interval '2 days', 'YYYYMMDD')::integer then
     raise exception 'bad seed' using errcode = '22023';
   end if;
-  -- what a 2-minute race allows: every served cupcake pays $5 plus a tip of 0, 2 or 5
+  -- what a 2-minute race allows: every served cupcake pays $5, plus a tip of 0, 2 or 5, plus $2 when it was baked perfectly
   if p_served < 0 or p_served > 30
-     or p_money < p_served * 5 or p_money > p_served * 10
+     or p_money < p_served * 5 or p_money > p_served * 12
      or p_happy < 0 or p_happy > p_served
      or p_streak < 0 or p_streak > p_served
      or p_lost < 0 or p_lost > 40

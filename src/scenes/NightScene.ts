@@ -85,6 +85,7 @@ type CoopEvent =
   | { k: 'frost'; plate: number; id: FrostingId }
   | { k: 'top'; plate: number }
   | { k: 'trash' }
+  | { k: 'perfect'; oven: number }
   | { k: 'bite'; slot: number; cid: number; target: Role }
   | { k: 'thief'; seat: number }
   | { k: 'steal'; item: CupcakeData; from: Loc }
@@ -92,7 +93,7 @@ type CoopEvent =
 
 function sameCupcake(a: CupcakeData | null, b: CupcakeData | null): boolean {
   if (!a || !b) return a === b;
-  return a.dough === b.dough && a.bake === b.bake && a.frosting === b.frosting && a.topping === b.topping && Math.abs(a.tone - b.tone) < 0.02;
+  return a.dough === b.dough && a.bake === b.bake && a.frosting === b.frosting && a.topping === b.topping && !!a.perfect === !!b.perfect && Math.abs(a.tone - b.tone) < 0.02;
 }
 
 /** Every customer look by its id (the partner's screen builds the same customer from it). */
@@ -1008,6 +1009,7 @@ export class NightScene extends Phaser.Scene {
       case 'move': {
         const c = this.peek(a.from);
         if (!c || c.bake === 'raw') return;
+        const fromOven = a.from.kind === 'oven' ? a.from.i : -1;
         if (a.to.kind === 'plate') {
           if (a.to.i >= this.plates.length || this.plates[a.to.i]) return;
           this.plates[a.to.i] = this.removeFrom(a.from);
@@ -1016,6 +1018,11 @@ export class NightScene extends Phaser.Scene {
           this.tray[a.to.i] = this.removeFrom(a.from);
         } else return;
         sfx(this, 'place', 0.45);
+        // taken out in the golden moment (OvenSlot.take marks it)
+        if (fromOven >= 0 && c.perfect) {
+          this.perfectFx(fromOven);
+          this.emit({ k: 'perfect', oven: fromOven });
+        }
         break;
       }
       case 'frost': {
@@ -1258,7 +1265,7 @@ export class NightScene extends Phaser.Scene {
     if (matchesOrder(item, c.order)) {
       // correct cupcake: always $5, plus a tip that depends on the customer's mood right now
       const tip = CONFIG.tips[c.mood];
-      const pay = CONFIG.price + tip;
+      const pay = CONFIG.price + tip + (item.perfect ? CONFIG.perfectBake.bonus : 0);
       this.earned += pay;
       this.stats.served++;
       if (c.mood === 'happy') this.stats.happy++;
@@ -1289,7 +1296,8 @@ export class NightScene extends Phaser.Scene {
   private serveHappy(c: Customer, item: CupcakeData, from: { x: number; y: number }, pay: number, tip: number): void {
     sfx(this, 'serve_ok', 0.55);
     this.flyCupcake(item, from, { x: c.x, y: c.y - 10 }, 240);
-    this.payout(c, pay, tip);
+    this.payout(c, pay, tip, item);
+    this.cheer(c, tip);
     c.leave('happy');
   }
 
@@ -1300,13 +1308,31 @@ export class NightScene extends Phaser.Scene {
     sfx(this, 'place', 0.6, 0.55);
     this.time.delayedCall(300, () => {
       sfx(this, 'serve_ok', 0.5);
-      this.payout(c, pay, tip);
+      this.payout(c, pay, tip, item);
+      this.cheer(c, tip);
       c.leave('happy');
     });
   }
 
-  private payout(c: Customer, pay: number, tip: number): void {
-    floatText(this, c.x, c.y - 16, `+$${pay}${tip > 0 ? `  (+$${tip})` : ''}`, '#7dffb0', 26);
+  /** Served fast (still happy, full tip): the monster cheers in its own voice, a little higher and quicker. */
+  private cheer(c: Customer, tip: number): void {
+    if (tip < CONFIG.tips.happy || !c.def.sprite) return;
+    playVoice(this, c.def.sprite as VoiceId, { pitch: 1.25, speed: 1.35 });
+    c.cheer();
+  }
+
+  /** The golden moment was hit: "Perfect!" over the oven with a gold sparkle. */
+  private perfectFx(oven: number): void {
+    const o = this.ovens[oven];
+    if (!o) return;
+    sfx(this, 'star', 0.45, 1.3);
+    floatText(this, o.x, o.y - 96, T.perfect, '#ffd166', 28);
+    burst(this, o.x, o.y - 20, 'star_04', { count: 12, tint: [0xffe066, 0xffc93a], gravity: 60, speed: [60, 170] });
+  }
+
+  private payout(c: Customer, pay: number, tip: number, item?: CupcakeData): void {
+    const extras = [tip > 0 ? `+$${tip}` : '', item?.perfect ? T.perfectBonus(CONFIG.perfectBake.bonus) : ''].filter(Boolean).join(', ');
+    floatText(this, c.x, c.y - 16, `+$${pay}${extras ? `  (${extras})` : ''}`, '#7dffb0', 26);
     burst(this, c.x, c.y - 30, 'star_01', { count: 12, tint: [0xffe066, 0xff8fc7, 0x8fffd0], gravity: 160 });
     coinFlight(this, { x: c.x, y: c.y + 20 }, this.shop.jarPos, Math.min(6, 2 + Math.ceil(pay / 4)), () => {
       sfx(this, 'coin', 0.22, Phaser.Math.FloatBetween(0.9, 1.3));
@@ -1720,6 +1746,9 @@ export class NightScene extends Phaser.Scene {
         return;
       case 'trash':
         this.trashFx();
+        return;
+      case 'perfect':
+        this.perfectFx(ev.oven);
         return;
       case 'bite': {
         const c = cust(ev.slot, ev.cid);
