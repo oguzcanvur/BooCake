@@ -174,6 +174,8 @@ export const T = {
   guardDesc: 'One night: catches the thief (+$5). He comes on Night 5.',
   ovenName: 'Extra Oven',
   ovenDesc: 'Bake two cakes at a time.',
+  turboName: 'Turbo Oven',
+  turboDesc: 'Every oven bakes 40% faster (it burns sooner too!).',
   plateName: 'Extra Plate',
   plateDesc: 'Room for one more cupcake (up to 4 plates).',
 

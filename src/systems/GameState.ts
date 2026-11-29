@@ -8,6 +8,8 @@ export interface Upgrades {
   ovens: number;
   /** Extra plates bought in the shop (0..MAX_EXTRA_PLATES). */
   plates: number;
+  /** Turbo ovens: every oven bakes faster (CONFIG.turboOven.speed). */
+  turbo: boolean;
 }
 
 /** The best results on one campaign night. */
@@ -37,7 +39,7 @@ export const gameState = {
   unlocked: 0,
   /** Money kept between nights (earned on cleared nights, minus shop purchases). */
   wallet: 0,
-  upgrades: { garlic: false, guard: false, ovens: 0, plates: 0 } as Upgrades,
+  upgrades: { garlic: false, guard: false, ovens: 0, plates: 0, turbo: false } as Upgrades,
   /** Best results per night. */
   records: [] as NightRecord[],
   /** Intro cards already shown (special monsters, new flavors, the first-order guide). */
@@ -50,7 +52,7 @@ export function resetGame(): void {
   gameState.day = 0;
   gameState.unlocked = 0;
   gameState.wallet = 0;
-  gameState.upgrades = { garlic: false, guard: false, ovens: 0, plates: 0 };
+  gameState.upgrades = { garlic: false, guard: false, ovens: 0, plates: 0, turbo: false };
   gameState.records = [];
   gameState.seenCards = [];
   saveGame();

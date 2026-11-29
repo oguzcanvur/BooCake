@@ -81,7 +81,7 @@ function apply(data: SaveData): void {
     gameState.day = clamp(s.day);
     gameState.unlocked = Math.max(clamp(s.unlocked), gameState.day);
     gameState.wallet = Math.max(0, Number(s.wallet) || 0);
-    gameState.upgrades = { garlic: false, guard: false, ovens: 0, plates: 0, ...(s.upgrades ?? {}) };
+    gameState.upgrades = { garlic: false, guard: false, ovens: 0, plates: 0, turbo: false, ...(s.upgrades ?? {}) };
     gameState.records = (s.records ?? []).slice(0, NIGHT_COUNT).map((r) => ({ ...emptyRecord(), ...(r ?? {}) }));
     gameState.seenCards = Array.isArray(s.seenCards) ? s.seenCards : [];
   }

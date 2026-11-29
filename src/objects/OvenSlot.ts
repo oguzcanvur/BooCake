@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../data/gameConfig';
+import { drawBolt } from '../ui/icons';
 import { fxKey, stationKey } from '../assets';
 import { COLORS, DEPTH, FONT, INK } from '../config';
 import type { DoughId } from '../data/recipes';
@@ -28,6 +29,8 @@ export class OvenSlot {
   selected = false;
   /** The cupcake is being dragged out with the mouse: the oven does not draw it. */
   held = false;
+  /** Bake speed (1 = normal; the Turbo Oven upgrade makes it faster). */
+  private speed = 1;
   /** What was drawn last time, so the drawing is only rebuilt when it changes. */
   private lastKey = '';
 
@@ -151,9 +154,22 @@ export class OvenSlot {
     });
   }
 
+  /**
+   * Turbo Oven (shop upgrade): bake time runs faster. `elapsed` stays in "bake seconds", so cooked, perfect and
+   * burnt keep their places on the bar; they just come sooner. A small lightning badge shows it.
+   */
+  setTurbo(speed: number): void {
+    this.speed = speed;
+    if (speed <= 1) return;
+    const b = this.scene.add.graphics().setDepth(DEPTH.station + 3);
+    const bx = this.x + 40;
+    const by = this.y - 66;
+    drawBolt(b, bx, by, 13);
+  }
+
   update(dt: number): void {
     if (!this.cupcake) return;
-    this.elapsed += dt;
+    this.elapsed += dt * this.speed;
     const c = this.cupcake;
     const prev = c.bake;
     c.bake = this.elapsed >= this.burnSec ? 'burnt' : this.elapsed >= this.cookSec ? 'ready' : 'raw';

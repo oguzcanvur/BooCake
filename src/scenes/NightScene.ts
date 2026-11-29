@@ -138,7 +138,7 @@ interface RunSetup {
   waves: Waves;
   specials: SpecialVisit[];
   open: IsOpen;
-  gear: { ovens: number; plates: number; garlic: boolean; guard: boolean };
+  gear: { ovens: number; plates: number; garlic: boolean; guard: boolean; turbo: boolean };
 }
 
 /** Data handed to the Summary scene. */
@@ -279,7 +279,7 @@ export class NightScene extends Phaser.Scene {
       waves: night.waves,
       specials: night.specials,
       open: (id) => opened.includes(id),
-      gear: { ovens: ovenCount(), plates: plateCount(), garlic: u.garlic, guard: u.guard },
+      gear: { ovens: ovenCount(), plates: plateCount(), garlic: u.garlic, guard: u.guard, turbo: u.turbo },
     };
   }
 
@@ -530,7 +530,11 @@ export class NightScene extends Phaser.Scene {
     // ovens and plates: only the ones the player owns are on the workbench (the rest appear once bought)
     const owned = this.day.gear.ovens;
     STATION_X.oven.forEach((x, i) => {
-      if (i < owned) this.ovens.push(new OvenSlot(this, x, y, CONFIG.oven.cookSec, CONFIG.oven.burnSec, (slot) => this.onOvenDown(slot)));
+      if (i < owned) {
+        const oven = new OvenSlot(this, x, y, CONFIG.oven.cookSec, CONFIG.oven.burnSec, (slot) => this.onOvenDown(slot));
+        if (this.day.gear.turbo) oven.setTurbo(CONFIG.turboOven.speed);
+        this.ovens.push(oven);
+      }
     });
     PLATES.forEach((p, i) => {
       if (i < this.plates.length) createPlate(this, p.x, p.bottom, () => this.onPlate(i));
