@@ -11,6 +11,11 @@ export const league = {
   best: 0,
   /** Best score per seed (seed -> score), so "today's challenge" has its own record. */
   bySeed: {} as Record<string, number>,
+  /**
+   * The player on the online leaderboard: the name they typed, and a random secret that marks their rows
+   * (only its md5 is stored online). Empty until the first league race asks for the name.
+   */
+  player: { name: '', secret: '' },
 };
 
 /** How many seeds are remembered (older ones are dropped). */

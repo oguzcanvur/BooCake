@@ -13,6 +13,7 @@ import { HowToScene } from './scenes/HowToScene';
 import { MenuScene } from './scenes/MenuScene';
 import { MapScene } from './scenes/MapScene';
 import { CoopScene } from './scenes/CoopScene';
+import { LeaderboardScene } from './scenes/LeaderboardScene';
 import { NightScene } from './scenes/NightScene';
 import { PauseScene } from './scenes/PauseScene';
 import { PreloadScene } from './scenes/PreloadScene';
@@ -47,7 +48,7 @@ const game = new Phaser.Game({
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [BootScene, PreloadScene, MenuScene, HowToScene, MapScene, CoopScene, NightScene, PauseScene, SummaryScene, DecorateScene, FinalScene],
+  scene: [BootScene, PreloadScene, MenuScene, HowToScene, MapScene, CoopScene, LeaderboardScene, NightScene, PauseScene, SummaryScene, DecorateScene, FinalScene],
 });
 
 // Dev-only handle so the game can be inspected/tested from the browser console.

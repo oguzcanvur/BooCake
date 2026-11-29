@@ -92,6 +92,8 @@ function apply(data: SaveData): void {
   if (data.league) {
     league.best = Number(data.league.best) || 0;
     league.bySeed = { ...(data.league.bySeed ?? {}) };
+    const p = data.league.player;
+    if (p && typeof p.secret === 'string') league.player = { name: typeof p.name === 'string' ? p.name : '', secret: p.secret };
   }
   if (data.coop) {
     coopProgress.unlocked = Math.max(0, Math.min(NIGHT_COUNT - 1, Math.floor(Number(data.coop.unlocked) || 0)));

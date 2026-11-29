@@ -7,6 +7,8 @@ import { decor } from '../data/decor';
 import { CONFIG } from '../data/gameConfig';
 import { currentNight, finishNight, gameState, isLastNight, starsFor } from '../systems/GameState';
 import { leagueScore, submitLeagueScore } from '../systems/league';
+import { playerName, setPlayerName, submitScore, topScores, type RaceParts } from '../net/leaderboard';
+import { askName } from '../ui/nameInput';
 import { coopProgress, progress, saveGame } from '../systems/save';
 import { NIGHT_COUNT } from '../data/gameConfig';
 import { bindRoom, leaveRoom, otherRole, room, session } from '../net/coop';
@@ -162,10 +164,15 @@ export class SummaryScene extends Phaser.Scene {
     panel.add(this.add.text(0, -56, T.score(parts.total), { fontFamily: FONT, fontSize: '44px', color: '#ffe08a', fontStyle: 'bold', stroke: '#140d24', strokeThickness: 6 }).setOrigin(0.5));
     panel.add(this.add.text(0, -2, T.scoreParts(parts), { fontFamily: FONT, fontSize: '19px', color: '#c9bdf0', align: 'center', lineSpacing: 4 }).setOrigin(0.5));
     const lines = [`$${earned}   ·   ${T.served(stats.served)}   ·   ${T.streakLine(stats.bestStreak)}`, this.problemLine(stats)];
-    panel.add(this.add.text(0, 76, lines.join('\n'), { fontFamily: FONT, fontSize: '20px', color: '#ffffff', align: 'center', lineSpacing: 6 }).setOrigin(0.5));
+    panel.add(this.add.text(0, 70, lines.join('\n'), { fontFamily: FONT, fontSize: '20px', color: '#ffffff', align: 'center', lineSpacing: 6 }).setOrigin(0.5));
     const bestText = best.newSeedBest ? T.leagueNewBest : T.leagueYourBest(best.prevSeedBest);
-    panel.add(this.add.text(0, 140, bestText, { fontFamily: FONT, fontSize: '22px', color: best.newSeedBest ? '#7dffb0' : '#ffffff', fontStyle: 'bold' }).setOrigin(0.5));
+    panel.add(this.add.text(0, 124, bestText, { fontFamily: FONT, fontSize: '22px', color: best.newSeedBest ? '#7dffb0' : '#ffffff', fontStyle: 'bold' }).setOrigin(0.5));
     if (best.newSeedBest) this.time.delayedCall(300, () => sfx(this, 'win', 0.5));
+
+    // the online leaderboard: ask for a name the first time, send the race, show today's place
+    const online = this.add.text(0, 156, T.boardSending, { fontFamily: FONT, fontSize: '19px', color: '#c9bdf0', fontStyle: 'bold' }).setOrigin(0.5);
+    panel.add(online);
+    void this.sendToBoard(seed, { served: stats.served, money: earned, happy: stats.happy, streak: stats.bestStreak, lost: stats.left, burnt: stats.burnt }, online);
 
     const bottom = H / 2 - 10 + PANEL_H / 2;
     const depth = DEPTH.hud + 2;
@@ -174,7 +181,33 @@ export class SummaryScene extends Phaser.Scene {
       depth,
       fontSize: 32,
     });
-    makeButton(this, W / 2, bottom - 36, 220, 52, T.menu, () => this.go('Menu'), { color: 'grey', tint: 0xb9a8ff, depth, fontSize: 22 });
+    makeButton(this, W / 2 - 120, bottom - 36, 220, 52, T.leaderboard, () => this.go('Leaderboard', { from: 'Summary' }), { color: 'yellow', depth, fontSize: 22 });
+    makeButton(this, W / 2 + 120, bottom - 36, 220, 52, T.menu, () => this.go('Menu'), { color: 'grey', tint: 0xb9a8ff, depth, fontSize: 22 });
+  }
+
+  /** Name (asked once), then the race goes to the online leaderboard; the line under the score says how it went. */
+  private async sendToBoard(seed: number, parts: RaceParts, line: Phaser.GameObjects.Text): Promise<void> {
+    if (!playerName()) {
+      // let the stars and the score show first
+      await new Promise((r) => this.time.delayedCall(1400, r));
+      const name = await askName();
+      if (!this.scene.isActive()) return;
+      if (!name) {
+        line.setText(T.boardNoName);
+        return;
+      }
+      setPlayerName(name);
+    }
+    try {
+      await submitScore(seed, parts);
+      const rows = await topScores(seed, 10);
+      if (!line.active) return;
+      const me = rows.find((r) => r.is_me);
+      line.setText(me ? T.boardPlace(me.rank, playerName()) : T.boardSent).setColor('#7dffb0');
+    } catch (e) {
+      if (!line.active) return;
+      line.setText(String(e).includes('too fast') ? T.boardTooFast : T.boardOffline).setColor('#ffd166');
+    }
   }
 
   // ---------------------------------------------------------------- parts

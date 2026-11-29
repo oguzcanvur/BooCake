@@ -55,7 +55,8 @@ export function clearUrlCode(): void {
 }
 
 let client: SupabaseClient | null = null;
-function supabase(): SupabaseClient {
+/** The Supabase client (shared by the co-op rooms and the league leaderboard). */
+export function supabase(): SupabaseClient {
   // created on first use only, so the single-player game never opens a connection
   client ??= createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   return client;
