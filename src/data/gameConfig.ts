@@ -110,6 +110,11 @@ export const CONFIG = {
 
   /** Oven: seconds until cooked, and until burnt. (Cooked between cookSec and burnSec.) */
   oven: { slots: 1, cookSec: 5, burnSec: 10 },
+  /**
+   * The golden "perfect" moment on the oven bar (seconds after the dough went in): a cake taken out inside it
+   * says "Perfect!" and pays this much extra when it is served.
+   */
+  perfectBake: { from: 6, to: 7.5, bonus: 2 },
   /** Plates the player starts with (more can be bought in the shop, see MAX_EXTRA_PLATES). */
   plates: { slots: 2 },
   /** How many finished cupcakes the ready tray holds. */

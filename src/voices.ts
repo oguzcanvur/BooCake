@@ -63,7 +63,10 @@ const VOICES: Record<Exclude<VoiceId, 'thief'>, Seg[]> = {
 };
 
 /** Play the arrival voice of a character. Does nothing without Web Audio. */
-export function playVoice(scene: Phaser.Scene, id: VoiceId): void {
+/** `pitch` > 1 = higher, `speed` > 1 = quicker (a happy "thank you" is the arrival voice higher and faster). */
+export function playVoice(scene: Phaser.Scene, id: VoiceId, opts: { pitch?: number; speed?: number } = {}): void {
+  const pitch = opts.pitch ?? 1;
+  const speed = opts.speed ?? 1;
   const sm = scene.sound as Phaser.Sound.WebAudioSoundManager;
   const ctx = sm.context as AudioContext | undefined;
   if (!ctx || !sm.destination || sm.mute) return;
@@ -77,7 +80,7 @@ export function playVoice(scene: Phaser.Scene, id: VoiceId): void {
   soften.connect(sm.destination);
   const t0 = ctx.currentTime + 0.02;
   if (id === 'thief') sneak(ctx, out, t0);
-  else VOICES[id].forEach((s) => segment(ctx, out, t0, s));
+  else VOICES[id].forEach((s) => segment(ctx, out, t0, { ...s, f0: s.f0 * pitch, f1: s.f1 * pitch, at: s.at / speed, len: s.len / speed }));
 }
 
 /** One sung piece: a sawtooth "voice" through two formant filters, with an envelope, glide and wobble. */

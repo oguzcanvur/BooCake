@@ -83,6 +83,8 @@ export const T = {
   nothingToTrash: 'Pick something to throw away',
   burntSelected: 'Plates are full: burnt cake picked, click the trash',
   ready: 'Ready!',
+  perfect: 'Perfect!',
+  perfectBonus: (n: number) => `Perfect +$${n}`,
   burnt: 'Burnt!',
   wrongOrder: 'Wrong cupcake!',
   leftAngry: 'Left angry!',
@@ -91,7 +93,7 @@ export const T = {
   tutOrder: 'This is the order: a dough, a frosting and a topping.',
   tutDough: (name: string) => `1. Click the dough from the order: ${name}`,
   tutBake: '2. It is baking in the oven. Wait until it says Ready!',
-  tutReady: 'Ready! Click the cupcake now, or it will burn!',
+  tutReady: 'Ready! Click the cupcake now, or it will burn! In the gold part of the bar it is Perfect: +$2.',
   tutBurntOven: 'It burnt! Click it to take it out...',
   tutTrashAfter: '...then click the trash to throw it away.',
   tutTrashInfo: 'Burnt or wrong? Throw it in the trash.',
@@ -255,7 +257,7 @@ export const T = {
 
   howToTitle: 'How to Play',
   howToSteps: [
-    'Pick a dough: it bakes in 5 seconds. Leave it past 10 seconds and it burns!',
+    'Pick a dough: it bakes in 5 seconds. Leave it past 10 seconds and it burns! Take it out in the gold part of the bar for a Perfect bonus (+$2).',
     'Move the baked cake to the plate, then add frosting and a topping.',
     'Give (or drag) the right cupcake to the customer. The faster, the bigger the tip! Cakes can wait on the tray, even plain ones.',
     'Special monsters come at set times, with a warning first: the vampire bites, the thief takes a cake from the tray. Buy garlic and a guard in the shop!',

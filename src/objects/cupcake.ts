@@ -10,6 +10,8 @@ export interface CupcakeData {
   tone: number;
   frosting?: FrostingId;
   topping?: ToppingId;
+  /** Taken out of the oven inside the golden "perfect" moment: pays CONFIG.perfectBake.bonus extra when served. */
+  perfect?: boolean;
 }
 
 type G = Phaser.GameObjects.Graphics;

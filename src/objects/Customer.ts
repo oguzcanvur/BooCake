@@ -153,6 +153,11 @@ export class Customer {
     this.lines.forEach((t) => t.setVisible(v));
   }
 
+  /** A happy jump (served fast). */
+  cheer(): void {
+    this.monster.hop(26, 150);
+  }
+
   /** Wiggle (wrong cupcake, etc). */
   shake(): void {
     this.monster.shake();

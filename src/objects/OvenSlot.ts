@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { CONFIG } from '../data/gameConfig';
 import { fxKey, stationKey } from '../assets';
 import { COLORS, DEPTH, FONT, INK } from '../config';
 import type { DoughId } from '../data/recipes';
@@ -102,8 +103,16 @@ export class OvenSlot {
     this.redraw();
   }
 
+  /** Is the cake inside the golden "perfect" moment right now? */
+  get inPerfect(): boolean {
+    const p = CONFIG.perfectBake;
+    return !!this.cupcake && this.cupcake.bake === 'ready' && this.elapsed >= p.from && this.elapsed <= p.to;
+  }
+
   take(): CupcakeData | null {
     const c = this.cupcake;
+    // taken out in the golden moment: this cake is "perfect" (a small bonus when it is served)
+    if (c && this.inPerfect) c.perfect = true;
     this.cupcake = null;
     this.elapsed = 0;
     this.selected = false;
@@ -166,12 +175,16 @@ export class OvenSlot {
     // the glow pulses every frame (cheap: one image)
     const pulse = 0.5 + 0.5 * Math.sin(this.scene.time.now / 260);
     if (state === 'raw') this.glow.setTint(0xff8a2a).setAlpha(0.4 + 0.2 * pulse);
-    else if (state === 'ready') this.glow.setTint(0x7dffb0).setAlpha(0.45 + 0.25 * pulse);
+    else if (state === 'ready') {
+      // golden glow during the perfect moment, green before and after it
+      if (this.inPerfect) this.glow.setTint(0xffd166).setAlpha(0.6 + 0.3 * pulse);
+      else this.glow.setTint(0x7dffb0).setAlpha(0.45 + 0.25 * pulse);
+    }
     else this.glow.setAlpha(0);
 
     // the vector drawing is only rebuilt when something visible changed
     const frac = this.cupcake ? Math.min(this.elapsed / this.burnSec, 1) : -1;
-    const key = `${state}|${Math.round(frac * 120)}|${this.selected}|${this.held}`;
+    const key = `${state}|${Math.round(frac * 120)}|${this.selected}|${this.held}|${this.inPerfect}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
     dyn.clear();
@@ -207,6 +220,15 @@ export class OvenSlot {
       const tx = bx + BAR.w * (this.cookSec / this.burnSec);
       dyn.lineStyle(2, 0xffffff, 1);
       dyn.lineBetween(tx, by - 3, tx, by + BAR.h + 3);
+      // the golden "perfect" zone: a gold frame on the bar (bright while the cake is inside it)
+      const p = CONFIG.perfectBake;
+      const gx0 = bx + BAR.w * (p.from / this.burnSec);
+      const gx1 = bx + BAR.w * (p.to / this.burnSec);
+      const on = this.inPerfect;
+      dyn.fillStyle(0xffd166, on ? 0.55 : 0.28);
+      dyn.fillRect(gx0, by, gx1 - gx0, BAR.h);
+      dyn.lineStyle(on ? 3 : 2, 0xffc93a, 1);
+      dyn.strokeRect(gx0, by - 2, gx1 - gx0, BAR.h + 4);
       dyn.lineStyle(2, INK, 1);
       dyn.strokeRoundedRect(bx, by, BAR.w, BAR.h, 4);
     }
