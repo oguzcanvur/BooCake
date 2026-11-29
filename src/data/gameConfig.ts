@@ -144,7 +144,9 @@ export const CONFIG = {
    * Shop prices (permanent upgrades). Playing exactly the goals gives $20 + $25 + $30 = $75 before night 4
    * (garlic $30 fits) and $113 before night 5 (garlic + guard = $75 fits).
    */
-  shop: { garlic: 30, guard: 45, oven: 50, plate: 30 },
+  shop: { garlic: 30, guard: 45, oven: 50, plate: 30, turbo: 55 },
+  /** Turbo Oven upgrade: every oven bakes this many times faster (cook, perfect moment and burn all come sooner). */
+  turboOven: { speed: 1.4 },
 
   /** Nights open one after another (the next one opens when the previous goal is reached). */
   nights: NIGHTS,
@@ -165,7 +167,7 @@ export const CONFIG = {
     seats: 3,
     waves: [14, 11, 9] as Waves,
     /** The same kitchen for everyone, whatever was bought in the campaign. */
-    gear: { ovens: 2, plates: 4, garlic: false, guard: false },
+    gear: { ovens: 2, plates: 4, garlic: false, guard: false, turbo: false },
     /** Extra ingredients on the table (4 doughs x 4 frostings x 4 toppings = 64 recipes). */
     ingredients: ['redvelvet', 'cream', 'cherry'] as IngredientId[],
     /** Planned special monsters: each one comes once inside its window (seconds); the seed picks the moment. */
@@ -189,7 +191,7 @@ export const CONFIG = {
    */
   coop: {
     name: 'Two Bakers',
-    gear: { ovens: 2, plates: 4, garlic: false, guard: false },
+    gear: { ovens: 2, plates: 4, garlic: false, guard: false, turbo: false },
     nights: NIGHTS.map((n) => ({
       ...n,
       // two players: goals x1.7 (rounded to $5), customers about a third more often, always 3 seats

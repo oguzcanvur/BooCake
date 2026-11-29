@@ -11,7 +11,7 @@ import { gameState, MAX_EXTRA_OVENS, MAX_EXTRA_PLATES, type Upgrades } from '../
 import { progress, saveGame } from '../systems/save';
 import { T } from '../text';
 import { makeButton } from '../ui/button';
-import { drawCoin, drawStar } from '../ui/icons';
+import { drawBolt, drawCoin, drawStar } from '../ui/icons';
 import { drawPanel } from '../ui/panel';
 
 type Tab = 'upgrades' | 'decorate';
@@ -37,7 +37,7 @@ const SWATCH_GAP = 88;
 const CARD_PIC = { w: 72, h: 46 };
 const ROWS_Y = [512, 566, 620, 674];
 /** Upgrades tab: card size and centers. */
-const CARD = { w: 206, h: 222, y: 592, xs: [168, 386, 604, 822] };
+const CARD = { w: 186, h: 222, y: 592, xs: [148, 344, 540, 736, 932] };
 
 interface Item {
   key: keyof Upgrades;
@@ -53,6 +53,7 @@ const ITEMS: Item[] = [
   { key: 'guard', name: T.guardName, desc: T.guardDesc, price: CONFIG.shop.guard, max: 1 },
   { key: 'ovens', name: T.ovenName, desc: T.ovenDesc, price: CONFIG.shop.oven, max: MAX_EXTRA_OVENS },
   { key: 'plates', name: T.plateName, desc: T.plateDesc, price: CONFIG.shop.plate, max: MAX_EXTRA_PLATES },
+  { key: 'turbo', name: T.turboName, desc: T.turboDesc, price: CONFIG.shop.turbo, max: 1 },
 ];
 
 /** How many of an upgrade the player owns. */
@@ -212,9 +213,14 @@ export class DecorateScene extends Phaser.Scene {
 
   /** The picture on a card: the game's own oven and plate drawings, the guard, a bunch of garlic. */
   private drawItemPicture(key: keyof Upgrades, x: number, y: number, depth: number): void {
-    if (key === 'ovens') {
+    if (key === 'ovens' || key === 'turbo') {
       const oven = this.add.image(x, y + 34, stationKey('oven')).setOrigin(0.5, 1).setDepth(depth);
       oven.setScale(78 / oven.height);
+      if (key === 'turbo') {
+        // a warm glow and a lightning badge: the same oven, but faster
+        oven.setTint(0xffd9a8);
+        drawBolt(this.add.graphics().setDepth(depth + 1), x + 30, y - 30, 15);
+      }
     } else if (key === 'plates') {
       const plate = this.add.image(x, y + 30, stationKey('plate')).setOrigin(0.5, 1).setDepth(depth).setTint(plateColor());
       plate.setScale(110 / plate.width);

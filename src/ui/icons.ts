@@ -120,3 +120,27 @@ export function drawFullscreen(g: G, x: number, y: number, exit: boolean, color 
     g.lineBetween(px, py, px, py - iy * l);
   }
 }
+
+/** Turbo Oven badge: an orange coin with a cream lightning bolt; (x, y) is its center, r its radius. */
+export function drawBolt(g: G, x: number, y: number, r: number): void {
+  g.fillStyle(0x000000, 0.25);
+  g.fillCircle(x + 1, y + 2, r);
+  g.fillStyle(0xffb347, 1);
+  g.fillCircle(x, y, r);
+  g.lineStyle(2.5, INK, 1);
+  g.strokeCircle(x, y, r);
+  const k = r / 13;
+  const pts: [number, number][] = [
+    [2, -9],
+    [-6, 2],
+    [-1, 2],
+    [-3, 9],
+    [6, -2],
+    [1, -2],
+  ];
+  g.fillStyle(0xfff3b0, 1);
+  g.beginPath();
+  pts.forEach(([px, py], i) => (i === 0 ? g.moveTo(x + px * k, y + py * k) : g.lineTo(x + px * k, y + py * k)));
+  g.closePath();
+  g.fillPath();
+}
