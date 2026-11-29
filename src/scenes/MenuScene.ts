@@ -89,14 +89,17 @@ export class MenuScene extends Phaser.Scene {
     }
 
     // second row: how to play, shop, and "New game" when there is progress to lose (asks twice)
-    const xs = hasSave ? [W / 2 - 290, W / 2, W / 2 + 290] : [W / 2 - 150, W / 2 + 150];
-    makeButton(this, xs[0], 616, 260, 68, T.howTo, () => fadeOutThen(this, () => this.scene.start('HowTo')), { color: 'blue', fontSize: 28, depth: DEPTH.hud });
-    makeButton(this, xs[1], 616, 260, 68, T.shopTitle, () => fadeOutThen(this, () => this.scene.start('Decorate', { from: 'Menu' })), {
+    const count = hasSave ? 4 : 3;
+    const bw = count === 4 ? 230 : 260;
+    const xs = Array.from({ length: count }, (_, i) => W / 2 + (i - (count - 1) / 2) * (bw + 24));
+    makeButton(this, xs[0], 616, bw, 68, T.howTo, () => fadeOutThen(this, () => this.scene.start('HowTo')), { color: 'blue', fontSize: 28, depth: DEPTH.hud });
+    makeButton(this, xs[1], 616, bw, 68, T.shopTitle, () => fadeOutThen(this, () => this.scene.start('Decorate', { from: 'Menu' })), {
       color: 'yellow',
       fontSize: 28,
       depth: DEPTH.hud,
     });
-    if (hasSave) this.newGameButton(false, xs[2]);
+    makeButton(this, xs[2], 616, bw, 68, T.leaderboard, () => fadeOutThen(this, () => this.scene.start('Leaderboard', {})), { tint: 0xf5a25d, fontSize: 26, depth: DEPTH.hud });
+    if (hasSave) this.newGameButton(false, xs[3], bw);
 
     this.add
       .text(W / 2, H - 22, 'v0.3  -  art & sounds by Kenney (CC0), font Fredoka (OFL)', {
@@ -111,12 +114,12 @@ export class MenuScene extends Phaser.Scene {
   }
 
   /** "New game" in the second row. The first click turns it into "Sure?"; a second click within 3 s starts over. */
-  private newGameButton(confirm: boolean, x: number): void {
+  private newGameButton(confirm: boolean, x: number, w = 260): void {
     const btn = makeButton(
       this,
       x,
       616,
-      260,
+      w,
       68,
       confirm ? T.newGameSure : T.newGame,
       () => {
@@ -128,7 +131,7 @@ export class MenuScene extends Phaser.Scene {
         // rebuild on the next frame so the clicked button is not destroyed while it handles the click
         this.time.delayedCall(0, () => {
           btn.destroy();
-          this.newGameButton(true, x);
+          this.newGameButton(true, x, w);
         });
       },
       { color: confirm ? 'red' : 'grey', fontSize: confirm ? 22 : 28, depth: DEPTH.hud },
@@ -137,7 +140,7 @@ export class MenuScene extends Phaser.Scene {
       this.time.delayedCall(3000, () => {
         if (!this.scene.isActive()) return;
         btn.destroy();
-        this.newGameButton(false, x);
+        this.newGameButton(false, x, w);
       });
     }
   }

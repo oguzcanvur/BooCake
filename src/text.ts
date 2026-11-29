@@ -231,6 +231,28 @@ export const T = {
     'The Halloween Cup! The whole town is here, and so is a sneaky thief who grabs ready cupcakes. Bake together, win together.',
   ],
 
+  // Midnight League online leaderboard
+  leaderboard: 'Leaderboard',
+  leaderboardTitle: 'Midnight League',
+  boardToday: 'Today',
+  boardAllTime: 'All time',
+  boardLoading: 'Loading...',
+  boardEmpty: 'No scores yet. Be the first!',
+  boardOffline: "Can't reach the leaderboard (no internet?).",
+  boardSending: 'Sending to the leaderboard...',
+  boardSent: 'Sent to the leaderboard!',
+  boardPlace: (rank: number, name: string) => `Leaderboard today: #${rank} (${name})`,
+  boardNoName: 'No name, so not on the leaderboard.',
+  boardTooFast: 'Too fast: wait a moment before the next race.',
+  boardYouAre: (name: string) => `You are "${name}"`,
+  boardNoNameYet: 'Finish a league race to get on the leaderboard.',
+  changeName: 'Change name',
+  nameTitle: 'Your name for the leaderboard',
+  nameHint: '3-12 letters or numbers. Everyone will see it.',
+  nameOk: 'OK',
+  nameSkip: 'Skip',
+  nameBad: 'Use 3-12 letters, numbers or spaces.',
+
   howToTitle: 'How to Play',
   howToSteps: [
     'Pick a dough: it bakes in 5 seconds. Leave it past 10 seconds and it burns!',
