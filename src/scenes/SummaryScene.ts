@@ -7,7 +7,10 @@ import { decor } from '../data/decor';
 import { CONFIG } from '../data/gameConfig';
 import { currentNight, finishNight, gameState, isLastNight, starsFor } from '../systems/GameState';
 import { leagueScore, submitLeagueScore } from '../systems/league';
-import { progress, saveGame } from '../systems/save';
+import { coopProgress, progress, saveGame } from '../systems/save';
+import { NIGHT_COUNT } from '../data/gameConfig';
+import { bindRoom, leaveRoom, otherRole, room, session } from '../net/coop';
+import type { CoopStart } from './CoopScene';
 import { T } from '../text';
 import { makeButton } from '../ui/button';
 import { drawStar } from '../ui/icons';
@@ -38,7 +41,69 @@ export class SummaryScene extends Phaser.Scene {
     new Shop(this).update(1);
     this.add.rectangle(W / 2, H / 2, W, H, 0x0a0618, 0.62).setDepth(DEPTH.bubble);
     if (this.end.mode === 'league') this.league();
+    else if (this.end.mode === 'coop') this.coop();
     else this.campaign();
+  }
+
+  // ---------------------------------------------------------------- co-op (Two Bakers)
+
+  /** Both devices show the host's result. The host picks what comes next; the partner's screen follows. */
+  private coop(): void {
+    const { earned, stats } = this.end;
+    const index = this.end.night ?? 0;
+    const night = CONFIG.coop.nights[index];
+    const stars = starsFor(earned, night.goal);
+    const won = stars > 0;
+    const r = room;
+    const host = !!r?.isHost;
+    const last = index >= NIGHT_COUNT - 1;
+    if (host) {
+      // the host's browser keeps the co-op progress
+      coopProgress.stars[index] = Math.max(coopProgress.stars[index] ?? 0, stars);
+      if (won) coopProgress.unlocked = Math.min(NIGHT_COUNT - 1, Math.max(coopProgress.unlocked, index + 1));
+      saveGame();
+    }
+
+    const panel = this.panel(won ? T.daySummaryWon(index + 1) : T.daySummaryLost, won ? '#7dffb0' : '#ff8a8a');
+    this.stars(panel, stars, won);
+    const lines = [T.earned(earned, night.goal), `${T.served(stats.served)}   ·   ${T.streakLine(stats.bestStreak)}`, this.problemLine(stats)];
+    panel.add(this.add.text(0, 10, lines.join('\n'), { fontFamily: FONT, fontSize: '23px', color: '#ffffff', align: 'center', lineSpacing: 8 }).setOrigin(0.5));
+    const note = this.add
+      .text(0, 125, won && last ? T.coopFinale : host ? '' : T.coopPartnerPicks, { fontFamily: FONT, fontSize: '22px', color: '#ffe08a', fontStyle: 'bold', align: 'center', wordWrap: { width: 560 } })
+      .setOrigin(0.5);
+    panel.add(note);
+
+    const bottom = H / 2 - 10 + PANEL_H / 2;
+    const depth = DEPTH.hud + 2;
+    const startNight = (st: CoopStart, role: typeof session.hostRole) =>
+      fadeOutThen(this, () => this.scene.start('Night', { mode: 'coop', night: st.night, seed: st.seed, role }));
+    if (r) {
+      bindRoom(
+        this,
+        r,
+        {
+          start: (st: CoopStart) => {
+            if (!host) startNight(st, otherRole(st.hostRole));
+          },
+          bye: () => note.setText(T.coopPartnerLeft),
+        },
+        (here) => note.setText(here ? (host ? '' : T.coopPartnerPicks) : T.coopPartnerLeft),
+      );
+    }
+    if (host && r) {
+      const go = (n: number) => {
+        session.night = n;
+        const st: CoopStart = { night: n, seed: Math.floor(Math.random() * 2 ** 31), hostRole: session.hostRole };
+        r.send('start', st);
+        startNight(st, session.hostRole);
+      };
+      if (won && !last) makeButton(this, W / 2 - 170, bottom - 100, 300, 70, T.coopNext, () => go(index + 1), { color: 'green', depth, fontSize: 30 });
+      makeButton(this, won && !last ? W / 2 + 170 : W / 2, bottom - 100, 300, 70, T.coopAgain, () => go(index), { color: won && !last ? 'blue' : 'red', depth, fontSize: 30 });
+    }
+    makeButton(this, W / 2, bottom - 36, 220, 52, T.coopLeave, () => {
+      leaveRoom();
+      this.go('Menu');
+    }, { color: 'grey', tint: 0xb9a8ff, depth, fontSize: 22 });
   }
 
   // ---------------------------------------------------------------- campaign

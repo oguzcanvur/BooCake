@@ -114,6 +114,20 @@ export class OvenSlot {
     return c;
   }
 
+  /**
+   * Co-op partner's screen: show what the host's oven holds. The time is only corrected when it is clearly off,
+   * so the bake does not jitter back and forth between two updates.
+   */
+  mirror(c: CupcakeData | null, elapsed: number): void {
+    if (!c) {
+      if (this.cupcake) this.take();
+      return;
+    }
+    if (!this.cupcake || this.cupcake.dough !== c.dough || (this.cupcake.bake !== 'raw' && c.bake === 'raw')) this.start(c.dough);
+    if (Math.abs(this.elapsed - elapsed) > 0.35) this.elapsed = elapsed;
+    this.update(0);
+  }
+
   /** A small "I'm full" wiggle. */
   shake(): void {
     const parts = [this.body, this.dyn, this.label, this.pic];

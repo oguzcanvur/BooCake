@@ -23,9 +23,15 @@ export const progress = {
   finished: false,
 };
 
+/** "Two Bakers" (2-player co-op): the furthest open night and the best stars per night, kept by the host's browser. */
+export const coopProgress = {
+  unlocked: 0,
+  stars: [] as number[],
+};
+
 export function saveGame(): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ version: VERSION, gameState, decor, progress, league }));
+    localStorage.setItem(KEY, JSON.stringify({ version: VERSION, gameState, decor, progress, league, coop: coopProgress }));
   } catch {
     // storage blocked (private window, file settings): the game still works, it just forgets on reload
   }
@@ -47,6 +53,7 @@ interface SaveData {
   decor?: typeof decor;
   progress?: Partial<typeof progress>;
   league?: Partial<typeof league>;
+  coop?: Partial<typeof coopProgress>;
 }
 
 /** Load the saved progress, if any (a version-1 save is converted). Called once at start-up. */
@@ -85,6 +92,10 @@ function apply(data: SaveData): void {
   if (data.league) {
     league.best = Number(data.league.best) || 0;
     league.bySeed = { ...(data.league.bySeed ?? {}) };
+  }
+  if (data.coop) {
+    coopProgress.unlocked = Math.max(0, Math.min(NIGHT_COUNT - 1, Math.floor(Number(data.coop.unlocked) || 0)));
+    coopProgress.stars = Array.isArray(data.coop.stars) ? data.coop.stars.slice(0, NIGHT_COUNT).map((n) => Number(n) || 0) : [];
   }
 }
 

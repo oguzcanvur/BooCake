@@ -176,6 +176,25 @@ export const CONFIG = {
     /** Score = money x perDollar + happy serves x happyServe + best streak x streak - lost x lost - burnt x burnt. */
     score: { perDollar: 100, happyServe: 150, streak: 100, lost: 300, burnt: 100 },
   },
+
+  /**
+   * "Two Bakers": the 2-player co-op story on two devices (docs/multiplayer-plan.md). The same 5 nights as the
+   * campaign (same flavors and monsters at the same moments), tuned for two pairs of hands: more customers and
+   * bigger goals. Everyone gets the same kitchen; campaign upgrades do not count here.
+   */
+  coop: {
+    name: 'Two Bakers',
+    gear: { ovens: 2, plates: 4, garlic: false, guard: false },
+    nights: NIGHTS.map((n) => ({
+      ...n,
+      // two players: goals x1.7 (rounded to $5), customers about a third more often, always 3 seats
+      goal: Math.round((n.goal * 1.7) / 5) * 5,
+      seats: 3,
+      waves: n.waves.map((w) => Math.max(6, Math.round(w * 0.68))) as Waves,
+    })) as NightConfig[],
+    /** How often the host sends the whole shop state to the partner (on top of one right after every action). */
+    snapshotMs: 100,
+  },
 };
 
 export const NIGHT_COUNT = CONFIG.nights.length;
