@@ -12,6 +12,11 @@ import { T } from '../text';
 import { makeButton } from '../ui/button';
 import { drawFullscreen } from '../ui/icons';
 
+/** Menu buttons sit on the brown workbench under the counter (it spans y = counterTop + 46 .. H - 6). */
+const ROW1_Y = 516;
+const ROW2_Y = 622;
+const ROW2_H = 56;
+
 /** Main menu: the shop at night with two customers and the BooCake logo. */
 export class MenuScene extends Phaser.Scene {
   constructor() {
@@ -53,56 +58,56 @@ export class MenuScene extends Phaser.Scene {
     // campaign: continue a saved game, open the map of a finished one, or start fresh
     const hasSave = canContinue() || progress.finished;
     if (canContinue()) {
-      makeButton(this, W / 2 - 320, 500, 300, 86, T.continueNight(gameState.unlocked + 1), () => {
+      makeButton(this, W / 2 - 280, ROW1_Y, 250, 70, T.continueNight(gameState.unlocked + 1), () => {
         fadeOutThen(this, () => (progress.resumeAt === 'shop' ? this.scene.start('Decorate', { from: 'between' }) : this.scene.start('Map')));
-      }, { color: 'green', fontSize: 28, depth: DEPTH.hud });
+      }, { color: 'green', fontSize: 24, depth: DEPTH.hud });
     } else if (progress.finished) {
-      makeButton(this, W / 2 - 320, 500, 300, 86, T.campaignMap, () => fadeOutThen(this, () => this.scene.start('Map')), { color: 'green', fontSize: 30, depth: DEPTH.hud });
+      makeButton(this, W / 2 - 280, ROW1_Y, 250, 70, T.campaignMap, () => fadeOutThen(this, () => this.scene.start('Map')), { color: 'green', fontSize: 26, depth: DEPTH.hud });
     } else {
       makeButton(
         this,
-        W / 2 - 320,
-        500,
-        300,
-        86,
+        W / 2 - 280,
+        ROW1_Y,
+        250,
+        70,
         T.play,
         () => {
           resetGame();
           fadeOutThen(this, () => this.scene.start('Map'));
         },
-        { color: 'green', fontSize: 42, depth: DEPTH.hud },
+        { color: 'green', fontSize: 34, depth: DEPTH.hud },
       );
     }
     // the replayable race (same challenge for everyone today); its best score is shown under it
     // two devices, one bakery (co-op story)
-    makeButton(this, W / 2, 500, 300, 86, T.playTogether, () => fadeOutThen(this, () => this.scene.start('Coop', {})), { tint: 0xff8fc7, fontSize: 30, depth: DEPTH.hud });
-    makeButton(this, W / 2 + 320, 500, 300, 86, T.league, () => fadeOutThen(this, () => this.scene.start('Night', { mode: 'league' })), {
+    makeButton(this, W / 2, ROW1_Y, 250, 70, T.playTogether, () => fadeOutThen(this, () => this.scene.start('Coop', {})), { tint: 0xff8fc7, fontSize: 26, depth: DEPTH.hud });
+    makeButton(this, W / 2 + 280, ROW1_Y, 250, 70, T.league, () => fadeOutThen(this, () => this.scene.start('Night', { mode: 'league' })), {
       color: 'blue',
-      fontSize: 28,
+      fontSize: 24,
       depth: DEPTH.hud,
     });
     if (league.best > 0) {
       this.add
-        .text(W / 2 + 320, 552, T.leagueBestShort(league.best), { fontFamily: FONT, fontSize: '17px', color: '#ffe08a', fontStyle: 'bold', stroke: '#2b1d4f', strokeThickness: 4 })
+        .text(W / 2 + 280, ROW1_Y + 50, T.leagueBestShort(league.best), { fontFamily: FONT, fontSize: '16px', color: '#ffe08a', fontStyle: 'bold', stroke: '#2b1d4f', strokeThickness: 4 })
         .setOrigin(0.5)
         .setDepth(DEPTH.hud);
     }
 
     // second row: how to play, shop, and "New game" when there is progress to lose (asks twice)
     const count = hasSave ? 4 : 3;
-    const bw = count === 4 ? 230 : 260;
-    const xs = Array.from({ length: count }, (_, i) => W / 2 + (i - (count - 1) / 2) * (bw + 24));
-    makeButton(this, xs[0], 616, bw, 68, T.howTo, () => fadeOutThen(this, () => this.scene.start('HowTo')), { color: 'blue', fontSize: 28, depth: DEPTH.hud });
-    makeButton(this, xs[1], 616, bw, 68, T.shopTitle, () => fadeOutThen(this, () => this.scene.start('Decorate', { from: 'Menu' })), {
+    const bw = count === 4 ? 196 : 230;
+    const xs = Array.from({ length: count }, (_, i) => W / 2 + (i - (count - 1) / 2) * (bw + 20));
+    makeButton(this, xs[0], ROW2_Y, bw, ROW2_H, T.howTo, () => fadeOutThen(this, () => this.scene.start('HowTo')), { color: 'blue', fontSize: 22, depth: DEPTH.hud });
+    makeButton(this, xs[1], ROW2_Y, bw, ROW2_H, T.shopTitle, () => fadeOutThen(this, () => this.scene.start('Decorate', { from: 'Menu' })), {
       color: 'yellow',
-      fontSize: 28,
+      fontSize: 22,
       depth: DEPTH.hud,
     });
-    makeButton(this, xs[2], 616, bw, 68, T.leaderboard, () => fadeOutThen(this, () => this.scene.start('Leaderboard', {})), { tint: 0xf5a25d, fontSize: 26, depth: DEPTH.hud });
+    makeButton(this, xs[2], ROW2_Y, bw, ROW2_H, T.leaderboard, () => fadeOutThen(this, () => this.scene.start('Leaderboard', {})), { tint: 0xf5a25d, fontSize: 22, depth: DEPTH.hud });
     if (hasSave) this.newGameButton(false, xs[3], bw);
 
     this.add
-      .text(W / 2, H - 22, 'v0.3  -  art & sounds by Kenney (CC0), font Fredoka (OFL)', {
+      .text(W / 2, H - 28, 'v0.3  -  art & sounds by Kenney (CC0), font Fredoka (OFL)', {
         fontFamily: FONT,
         fontSize: '15px',
         color: '#9d8fd0',
@@ -114,13 +119,13 @@ export class MenuScene extends Phaser.Scene {
   }
 
   /** "New game" in the second row. The first click turns it into "Sure?"; a second click within 3 s starts over. */
-  private newGameButton(confirm: boolean, x: number, w = 260): void {
+  private newGameButton(confirm: boolean, x: number, w = 230): void {
     const btn = makeButton(
       this,
       x,
-      616,
+      ROW2_Y,
       w,
-      68,
+      ROW2_H,
       confirm ? T.newGameSure : T.newGame,
       () => {
         if (confirm) {
@@ -134,7 +139,7 @@ export class MenuScene extends Phaser.Scene {
           this.newGameButton(true, x, w);
         });
       },
-      { color: confirm ? 'red' : 'grey', fontSize: confirm ? 22 : 28, depth: DEPTH.hud },
+      { color: confirm ? 'red' : 'grey', fontSize: confirm ? 18 : 22, depth: DEPTH.hud },
     );
     if (confirm) {
       this.time.delayedCall(3000, () => {
