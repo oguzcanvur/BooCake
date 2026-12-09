@@ -18,6 +18,9 @@ export const COUNTER_OFFSET = 100;
 const PIC_SCALE = 0.745;
 /** Bottom edge of a character picture below the head center (a little of it hides behind the counter). */
 const PIC_BOTTOM = COUNTER_OFFSET + 18;
+/** The bottom rows of a character picture (in picture pixels) that are stretched down, and how far (local units). */
+const BODY_STRIP = 6;
+const BODY_EXTRA = 46;
 
 type P = [number, number];
 type G = Phaser.GameObjects.Graphics;
@@ -85,6 +88,9 @@ export class MonsterView {
   private readonly picNext: Phaser.GameObjects.Image | null = null;
   /** Holds the pictures, so they hop, tilt and tremble together. */
   private readonly picBox: Phaser.GameObjects.Container | null = null;
+  /** The stretched bottom strip of the picture (a longer body), and the one under the fading picture. */
+  private body: Phaser.GameObjects.Image | null = null;
+  private bodyNext: Phaser.GameObjects.Image | null = null;
   private picRedness = 0;
   private picFace: CharFace = 'happy';
   /** Mood effects of a picture character (removed when the mood changes). */
@@ -116,6 +122,22 @@ export class MonsterView {
       this.pic = mk();
       this.picNext = mk().setAlpha(0);
       this.picBox = scene.add.container(0, PIC_BOTTOM, [this.pic, this.picNext]);
+      // the picture is cut flat at the bottom: when the character hops, that edge would show above the counter.
+      // So the bottom strip of the picture is stretched downward (a longer body); the ghost floats and has no cut.
+      if (def.sprite !== 'ghost') {
+        const mkBody = (src: Phaser.GameObjects.Image) => {
+          const h = src.height;
+          const s = PIC_SCALE / CHAR_TEX_K;
+          const r0 = h - BODY_STRIP;
+          const body = scene.add.image(0, (r0 - frame.oy * h) * s, src.texture.key).setOrigin(frame.ox, r0 / h);
+          body.setCrop(0, r0, src.width, BODY_STRIP);
+          body.setScale(s, BODY_EXTRA / BODY_STRIP);
+          return body;
+        };
+        this.body = mkBody(this.pic);
+        this.bodyNext = mkBody(this.picNext).setAlpha(0);
+        this.picBox.addAt([this.body, this.bodyNext], 0);
+      }
       this.inner.add(this.picBox);
     } else {
       const body = scene.add.graphics();
@@ -202,6 +224,8 @@ export class MonsterView {
     const tint = Phaser.Display.Color.GetColor(c.r, c.g, c.b);
     this.pic.setTint(tint);
     this.picNext.setTint(tint);
+    this.body?.setTint(tint);
+    this.bodyNext?.setTint(tint);
   }
 
   /** Fade the picture to the face that belongs to the current mood. */
@@ -212,16 +236,21 @@ export class MonsterView {
     this.picFace = face;
     const key = charKey(this.def.sprite, face);
     this.scene.tweens.killTweensOf(next);
+    const bodyNext = this.bodyNext;
+    if (bodyNext) this.scene.tweens.killTweensOf(bodyNext);
     next.setTexture(key).setAlpha(0);
+    bodyNext?.setTexture(key).setAlpha(0);
     this.applyTint();
     this.scene.tweens.add({
-      targets: next,
+      targets: bodyNext ? [next, bodyNext] : next,
       alpha: 1,
       duration: 200,
       onComplete: () => {
         if (this.gone || !pic.active) return;
         pic.setTexture(key);
+        this.body?.setTexture(key);
         next.setAlpha(0);
+        bodyNext?.setAlpha(0);
       },
     });
   }
