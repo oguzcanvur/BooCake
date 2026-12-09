@@ -31,6 +31,7 @@ export const T = {
   mapTitle: 'Monster Town',
   mapPick: 'Clear a night to open the next one',
   mapTestNote: 'Test mode: every night is open',
+  mapNewFlavors: 'New flavors!',
   mapBest: (money: number) => `Best $${money}`,
   locked: 'Locked',
   menu: 'Menu',

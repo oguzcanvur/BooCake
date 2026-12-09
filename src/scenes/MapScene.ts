@@ -1,15 +1,15 @@
 import Phaser from 'phaser';
-import { BG_MAP } from '../assets';
+import { BG_MAP, THIEF_KEYS, charKey } from '../assets';
 import { sfx } from '../audio';
 import { DEPTH, FONT, H, INK, W } from '../config';
 import { CONFIG, NIGHT_COUNT } from '../data/gameConfig';
 import { fadeIn, fadeOutThen } from '../fx';
+import { SPECIAL_MONSTERS } from '../data/monsters';
 import { cupcakeImage } from '../objects/cupcakeArt';
 import { unsoftened } from '../softStyle';
 import { gameState, record } from '../systems/GameState';
 import { progress, saveGame } from '../systems/save';
-import { ingredientName } from '../data/recipes';
-import { MONSTER_CARDS, T } from '../text';
+import { T } from '../text';
 import { makeButton } from '../ui/button';
 import { drawStar } from '../ui/icons';
 
@@ -25,6 +25,9 @@ const STOPS = [
   { x: 1105, y: 372 },
 ];
 const NODE_R = 52;
+/** The pictures of what is new on a night (monster or flavor): height and spacing. */
+const ICON_H = 42;
+const ICON_GAP = 33;
 
 /**
  * "Monster Town": the nights as stops on a winding road over the team's picture of the town at night. The newest open
@@ -164,21 +167,34 @@ export class MapScene extends Phaser.Scene {
     stop.add(this.add.text(0, NODE_R + 44, day.name, { ...label, fontSize: '18px', color: '#fff1fa' }).setOrigin(0.5));
     const seenBefore = CONFIG.nights.slice(0, i).flatMap((n) => n.specials.map((s) => s.id));
     const fresh = [...new Set(day.specials.map((s) => s.id))].filter((s) => !seenBefore.includes(s));
-    const info = [...fresh.map((s) => `+ ${MONSTER_CARDS[s].name}`), ...day.newIngredients.map((id) => `+ ${ingredientName(id)}`)];
-    if (rec.bestMoney > 0) info.push(T.mapBest(rec.bestMoney));
-    if (info.length > 0) {
-      stop.add(
-        this.add
-          .text(0, NODE_R + 68, info.join('  ·  '), {
-            fontFamily: FONT,
-            fontSize: '16px',
-            color: '#ffd6ec',
-            fontStyle: 'bold',
-            stroke: '#2b1d4f',
-            strokeThickness: 4,
-          })
-          .setOrigin(0.5),
-      );
+    // what is new: the new monster's own picture, and a short note when the night opens new flavors
+    const icons: Phaser.GameObjects.Image[] = [];
+    for (const s of fresh) {
+      const key = s === 'thief' ? THIEF_KEYS.stand : charKey(SPECIAL_MONSTERS[s].sprite!);
+      const pic = this.add.image(0, 0, key);
+      pic.setScale(ICON_H / pic.height);
+      icons.push(pic);
+    }
+    // one row: the monster pictures, with "New flavors!" right beside them (the whole row centered under the name)
+    const rowY = icons.length > 0 ? NODE_R + 82 : NODE_R + 68;
+    const flavorText =
+      day.newIngredients.length > 0 ? this.add.text(0, rowY, T.mapNewFlavors, { ...label, fontSize: '16px', color: '#ffe08a' }).setOrigin(0, 0.5) : null;
+    const iconsW = icons.length > 0 ? (icons.length - 1) * ICON_GAP + ICON_H : 0;
+    const gap = icons.length > 0 && flavorText ? 8 : 0;
+    const rowW = iconsW + gap + (flavorText ? flavorText.width : 0);
+    let cursor = -rowW / 2;
+    icons.forEach((pic, j) => {
+      pic.setPosition(cursor + ICON_H / 2 + j * ICON_GAP, rowY);
+      stop.add(pic);
+    });
+    cursor += iconsW + gap;
+    if (flavorText) {
+      flavorText.setX(cursor);
+      stop.add(flavorText);
+    }
+    const lineY = icons.length > 0 ? NODE_R + 126 : flavorText ? NODE_R + 90 : NODE_R + 68;
+    if (rec.bestMoney > 0) {
+      stop.add(this.add.text(0, lineY, T.mapBest(rec.bestMoney), { ...label, fontSize: '16px', color: '#ffd6ec' }).setOrigin(0.5));
     }
 
     if (!open) {

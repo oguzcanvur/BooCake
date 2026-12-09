@@ -13,8 +13,9 @@ import { makeButton } from '../ui/button';
 import { drawFullscreen } from '../ui/icons';
 
 /** Menu buttons sit on the brown workbench under the counter (it spans y = counterTop + 46 .. H - 6). */
-const ROW1_Y = 516;
-const ROW2_Y = 622;
+const TAGLINE_Y = 486;
+const ROW1_Y = 562;
+const ROW2_Y = 652;
 const ROW2_H = 56;
 
 /** Main menu: the shop at night with two customers and the BooCake logo. */
@@ -51,7 +52,7 @@ export class MenuScene extends Phaser.Scene {
     this.tweens.add({ targets: logo, angle: { from: -1.2, to: 1.2 }, duration: 2400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: 650 });
 
     this.add
-      .text(W / 2, 428, T.tagline, { fontFamily: FONT, fontSize: '28px', color: '#fff1fa', fontStyle: 'bold', stroke: '#2b1d4f', strokeThickness: 7 })
+      .text(W / 2, TAGLINE_Y, T.tagline, { fontFamily: FONT, fontSize: '25px', color: '#fff1fa', fontStyle: 'bold', stroke: '#2b1d4f', strokeThickness: 7 })
       .setOrigin(0.5)
       .setDepth(DEPTH.bubble + 1);
 
@@ -88,7 +89,7 @@ export class MenuScene extends Phaser.Scene {
     });
     if (league.best > 0) {
       this.add
-        .text(W / 2 + 280, ROW1_Y + 50, T.leagueBestShort(league.best), { fontFamily: FONT, fontSize: '16px', color: '#ffe08a', fontStyle: 'bold', stroke: '#2b1d4f', strokeThickness: 4 })
+        .text(W / 2 + 280, ROW1_Y + 46, T.leagueBestShort(league.best), { fontFamily: FONT, fontSize: '16px', color: '#ffe08a', fontStyle: 'bold', stroke: '#2b1d4f', strokeThickness: 4 })
         .setOrigin(0.5)
         .setDepth(DEPTH.hud);
     }
@@ -107,7 +108,7 @@ export class MenuScene extends Phaser.Scene {
     if (hasSave) this.newGameButton(false, xs[3], bw);
 
     this.add
-      .text(W / 2, H - 28, 'v0.3  -  art & sounds by Kenney (CC0), font Fredoka (OFL)', {
+      .text(W / 2, H - 21, 'v0.3  -  art & sounds by Kenney (CC0), font Fredoka (OFL)', {
         fontFamily: FONT,
         fontSize: '15px',
         color: '#9d8fd0',

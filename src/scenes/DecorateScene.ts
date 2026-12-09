@@ -131,23 +131,23 @@ export class DecorateScene extends Phaser.Scene {
       ['decorate', T.tabDecorate],
     ];
     tabs.forEach(([id, label], i) => {
-      const x = LEFT + 120 + i * 196;
-      const y = TOP + 34;
+      const x = LEFT + 107 + i * 162;
+      const y = TOP + 39;
       const on = id === this.tab;
       const g = this.add.graphics().setDepth(d);
       g.fillStyle(0x000000, 0.25);
-      g.fillRoundedRect(x - 88, y - 20 + 3, 176, 42, 14);
+      g.fillRoundedRect(x - 75, y - 17 + 3, 150, 34, 12);
       g.fillStyle(on ? 0xff9ec9 : 0x6a5596, 1);
-      g.fillRoundedRect(x - 88, y - 20, 176, 42, 14);
+      g.fillRoundedRect(x - 75, y - 17, 150, 34, 12);
       g.lineStyle(on ? 3.5 : 2.5, on ? 0xffd166 : INK, 1);
-      g.strokeRoundedRect(x - 88, y - 20, 176, 42, 14);
+      g.strokeRoundedRect(x - 75, y - 17, 150, 34, 12);
       this.add
-        .text(x, y + 1, label, { fontFamily: FONT, fontSize: '22px', color: on ? '#3a1d3a' : '#efe4ff', fontStyle: 'bold' })
+        .text(x, y - 1, label, { fontFamily: FONT, fontSize: '19px', color: on ? '#3a1d3a' : '#efe4ff', fontStyle: 'bold' })
         .setOrigin(0.5)
         .setDepth(d + 1);
       if (!on) {
         this.add
-          .zone(x, y, 176, 42)
+          .zone(x, y, 150, 34)
           .setInteractive({ useHandCursor: true })
           .on('pointerdown', () => {
             sfx(this, 'ui_click', 0.4);
@@ -224,10 +224,9 @@ export class DecorateScene extends Phaser.Scene {
     } else if (key === 'plates') {
       const plate = this.add.image(x, y + 30, stationKey('plate')).setOrigin(0.5, 1).setDepth(depth).setTint(plateColor());
       plate.setScale(110 / plate.width);
-      cupcakeImage(this, { dough: 'chocolate', bake: 'ready', tone: 0.2, frosting: 'mint', topping: 'sprinkles' }, x, y + 2, 0.75).setDepth(depth + 1);
     } else if (key === 'guard') {
       const guard = this.add.image(x, y + 34, GUARD_KEY).setOrigin(0.5, 1).setDepth(depth);
-      guard.setScale(100 / guard.height);
+      guard.setScale(78 / guard.height); // as tall as the oven, so the cap stays inside the card
     } else {
       const garlic = this.add.image(x, y + 34, stationKey('garlic')).setOrigin(0.5, 1).setDepth(depth);
       garlic.setScale(70 / garlic.height);
@@ -255,7 +254,7 @@ export class DecorateScene extends Phaser.Scene {
   private drawDecorate(): void {
     const d = DEPTH.hud;
     this.add
-      .text(LEFT + 420, TOP + 36, T.decorHint, { fontFamily: FONT, fontSize: '16px', color: '#c9bdf0', fontStyle: 'bold' })
+      .text(LEFT + 356, TOP + 39, T.decorHint, { fontFamily: FONT, fontSize: '16px', color: '#c9bdf0', fontStyle: 'bold' })
       .setOrigin(0, 0.5)
       .setDepth(d + 1);
     // preview: a cupcake on a plate, as it looks with the current choices
@@ -332,7 +331,7 @@ export class DecorateScene extends Phaser.Scene {
 
   /** A small cupcake in this wrapper color. */
   private previewWrapper(x: number, y: number, depth: number, o: ColorOption): void {
-    cupcakeImage(this, { dough: 'vanilla', bake: 'ready', tone: 0.2, frosting: 'pink', topping: 'sprinkles' }, x, y + 8, 0.5, o.id).setDepth(depth);
+    cupcakeImage(this, { dough: 'vanilla', bake: 'ready', tone: 0.2, frosting: 'pink', topping: 'sprinkles' }, x, y + 6, 0.36, o.id).setDepth(depth);
   }
 
   /** The team's plate picture in this color. */
