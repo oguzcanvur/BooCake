@@ -43,6 +43,7 @@ Tüm sayılar tek yerde: `src/data/gameConfig.ts` (`CONFIG`).
   - 5 Midnight Rush: 110 sn, $42, sabır 60, dalga 12/9/7, hayalet, vampir, hırsız.
   - 6 Full Moon: 115 sn, $48, sabır 58, dalga 11/8/6, hayalet, vampir, hırsız.
   - 7 Halloween Party: 120 sn, $58, sabır 56, dalga 10/7/5, hepsi; bitince parti ekranı (`FinalScene`: tüm canavarlar tezgahta).
+  - Ejderha (`dragon`) 6. ve 7. gecede gelir; her gelişinde bir kez ateş püskürtüp tabaktaki/tepsideki rastgele bir cupcake'i yakar (`CONFIG.dragonFire`). Resimleri `src/assets/chars/dragon*.webp`.
   - Ekip isteği: hayalet 2. geceden, vampir 3. geceden, hırsız 4. geceden itibaren her gece gelir.
   - **Dalgalar:** müşteri aralığı gecenin ilk %30'unda sakin, %30–80 orta, son %20 kısa zirve (`WAVE_SPLIT`, `NightConfig.waves`, ±1 sn sapma). Orta ve zirveye geçerken ekranda kısa yazı ("More customers are coming!", "Rush hour!"). Giriş kartında dalga ritmi ve özel canavarların geleceği saat (HUD saatine göre) yazar. Tezgâh doluyken yeni müşteri yer açılınca aralığın yarısı kadar bekler; özel canavar normal müşterinin sırasını alır.
   - Rastgele ek özel canavar yok (eski `extraSpecialChance` kaldırıldı); hepsi planlı ve her biri 5 sn önce afişle duyurulur (`CONFIG.specialWarningSec`, `NightScene.warnSpecial`; iki afiş aynı anda gelirse alt alta).

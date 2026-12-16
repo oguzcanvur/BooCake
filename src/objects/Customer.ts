@@ -91,6 +91,13 @@ export class Customer {
     this.redraw();
   }
 
+  /** Seconds until the dragon breathes fire (never again after that). */
+  fireIn: number = CONFIG.dragonFire.firstSec;
+
+  breatheFire(tx: number, ty: number): void {
+    this.monster.breatheFire(tx, ty);
+  }
+
   get kind(): MonsterKind {
     return this.def.kind;
   }
@@ -156,6 +163,13 @@ export class Customer {
   /** A happy jump (served fast). */
   cheer(): void {
     this.monster.hop(26, 150);
+  }
+
+  /** Hated the cupcake: angry face, fully red (the scene makes them leave right after). */
+  refuse(): void {
+    if (this.gone) return;
+    this.monster.setMood('angry');
+    this.monster.setRedness(1);
   }
 
   /** Wiggle (wrong cupcake, etc). */

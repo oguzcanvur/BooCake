@@ -1,19 +1,16 @@
 import Phaser from 'phaser';
-import { THIEF_KEYS } from '../assets';
+import { BG_PARTY } from '../assets';
 import { sfx } from '../audio';
-import { DEPTH, FONT, LAYOUT, W } from '../config';
+import { DEPTH, FONT, W } from '../config';
 import { NIGHT_COUNT as DAY_COUNT } from '../data/gameConfig';
-import { NORMAL_MONSTERS, SPECIAL_MONSTERS } from '../data/monsters';
 import { fadeIn, fadeOutThen } from '../fx';
-import { MonsterView } from '../objects/MonsterView';
-import { Shop } from '../objects/Shop';
 import { nightStars } from '../systems/GameState';
 import { progress, saveGame } from '../systems/save';
 import { T } from '../text';
 import { makeButton } from '../ui/button';
 import { drawStar } from '../ui/icons';
 
-/** Shown after the last night: the Halloween party, with every monster of the town behind the counter. */
+/** Shown after the last night: the Halloween party picture with every monster of the town at the table. */
 export class FinalScene extends Phaser.Scene {
   constructor() {
     super('Final');
@@ -24,67 +21,75 @@ export class FinalScene extends Phaser.Scene {
     progress.finished = true;
     saveGame();
     fadeIn(this, 600);
-    new Shop(this).update(0.12);
     sfx(this, 'win', 0.6);
-    this.guests();
 
-    const title = this.add
-      .text(W / 2, 76, T.finalTitle, { fontFamily: FONT, fontSize: '72px', color: '#ffd166', fontStyle: 'bold', stroke: '#140d24', strokeThickness: 12 })
+    // the picture is 4:3: fill the width and cut mostly the ceiling, so the whole table stays in view
+    this.add.image(0, -200, BG_PARTY).setOrigin(0).setScale(W / 1600);
+    // it is already as colorful as it should be: no extra canvas boost here (see index.html)
+    this.game.canvas.style.filter = 'none';
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => (this.game.canvas.style.filter = ''));
+
+    this.bannerTitle(T.finalTitle);
+
+    // a dark box behind the sentence and the stars, so they read well over the busy ceiling
+    const box = this.add.graphics().setDepth(DEPTH.hud - 1);
+    const message = this.add
+      .text(W / 2, 40, T.finalText, { fontFamily: FONT, fontSize: '28px', color: '#ffffff', fontStyle: 'bold', stroke: '#2b1d4f', strokeThickness: 7 })
       .setOrigin(0.5)
       .setDepth(DEPTH.hud);
-    this.tweens.add({ targets: title, scale: { from: 0.7, to: 1 }, duration: 600, ease: 'Back.easeOut' });
-    this.add
-      .text(W / 2, 142, T.finalText, { fontFamily: FONT, fontSize: '26px', color: '#ffffff', fontStyle: 'bold', stroke: '#2b1d4f', strokeThickness: 6 })
-      .setOrigin(0.5)
-      .setDepth(DEPTH.hud);
 
-    // stars earned over all nights: gold if the night was completed
+    const boxW = message.width + 56;
+    box.fillStyle(0x2b1d4f, 0.82).fillRoundedRect(W / 2 - boxW / 2, 12, boxW, 104, 24);
+    box.lineStyle(3, 0xffd166, 0.9).strokeRoundedRect(W / 2 - boxW / 2, 12, boxW, 104, 24);
+
+    // one star per completed night, the gold ones filled in from the left
     let total = 0;
+    let completed = 0;
     for (let d = 0; d < DAY_COUNT; d++) {
       total += nightStars(d);
-      const s = this.add.graphics().setPosition(W / 2 + (d - (DAY_COUNT - 1) / 2) * 62, 192).setDepth(DEPTH.hud);
-      drawStar(s, 0, 0, 20, nightStars(d) > 0, 3);
+      if (nightStars(d) > 0) completed++;
+    }
+    const starX = (d: number): number => W / 2 - 32 + (d - (DAY_COUNT - 1) / 2) * 48;
+    for (let d = 0; d < DAY_COUNT; d++) {
+      const s = this.add.graphics().setPosition(starX(d), 86).setDepth(DEPTH.hud);
+      drawStar(s, 0, 0, 17, d < completed, 3);
       s.setAlpha(0);
       this.tweens.add({ targets: s, alpha: 1, scale: { from: 1.8, to: 1 }, delay: 500 + d * 180, duration: 350, ease: 'Back.easeOut' });
     }
     this.add
-      .text(W / 2, 228, `${total}/${DAY_COUNT * 3}`, { fontFamily: FONT, fontSize: '22px', color: '#ffd166', fontStyle: 'bold', stroke: '#2b1d4f', strokeThickness: 5 })
+      .text(starX(DAY_COUNT - 1) + 60, 86,`${total}/${DAY_COUNT * 3}`, { fontFamily: FONT, fontSize: '22px', color: '#ffd166', fontStyle: 'bold', stroke: '#2b1d4f', strokeThickness: 5 })
       .setOrigin(0.5)
       .setDepth(DEPTH.hud);
 
     this.confetti();
 
-    makeButton(this, W / 2 - 170, 590, 300, 66, T.league, () => {
+    // the buttons sit on the empty floor in the two corners, clear of the table
+    makeButton(this, 160, 674, 260, 58, T.league, () => {
       fadeOutThen(this, () => this.scene.start('Night', { mode: 'league' }));
-    }, { color: 'green', fontSize: 30, depth: DEPTH.hud + 2 });
-    makeButton(this, W / 2 + 170, 590, 300, 66, T.menu, () => fadeOutThen(this, () => this.scene.start('Menu')), {
+    }, { color: 'green', fontSize: 26, depth: DEPTH.hud + 2 });
+    makeButton(this, W - 160, 674, 260, 58, T.menu, () => fadeOutThen(this, () => this.scene.start('Menu')), {
       color: 'blue',
-      fontSize: 30,
+      fontSize: 26,
       depth: DEPTH.hud + 2,
     });
   }
 
-  /** Every monster of the town in one row, taking turns to hop. */
-  private guests(): void {
-    const wolf = NORMAL_MONSTERS[0];
-    // one of each picture character, then the thief (his own picture)
-    const sprites = ['wolf', 'witch', 'ghost', 'vampire', 'mummy', 'zombie'] as const;
-    const hop: (() => void)[] = [];
-    sprites.forEach((sprite, i) => {
-      const def = sprite === 'ghost' || sprite === 'vampire' ? SPECIAL_MONSTERS[sprite] : { ...wolf, sprite };
-      const view = new MonsterView(this, 110 + i * 176, LAYOUT.customerY, def, { counter: true, scale: LAYOUT.customerScale * 0.9 });
-      view.root.setDepth(DEPTH.monster);
-      view.enter();
-      hop.push(() => view.hop(20, 160));
-    });
-    const thief = this.add
-      .image(110 + sprites.length * 176, LAYOUT.counterTop + 60, THIEF_KEYS.stand)
-      .setOrigin(0.5, 1)
-      .setDepth(DEPTH.monster);
-    thief.setScale(250 / thief.height);
-    hop.push(() => this.tweens.add({ targets: thief, y: thief.y - 20, duration: 160, yoyo: true, ease: 'Quad.easeOut' }));
-    let next = 0;
-    this.time.addEvent({ delay: 420, startAt: 0, loop: true, callback: () => hop[next++ % hop.length]() });
+  /** The title bent along the blank banner painted in the picture, letter by letter. */
+  private bannerTitle(title: string): void {
+    // the middle line of the banner (a curve that sags in the middle), in screen coordinates
+    const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(379, 198), new Phaser.Math.Vector2(480, 238), new Phaser.Math.Vector2(580, 193));
+    const style = { fontFamily: FONT, fontSize: '25px', color: '#5a2a4a', fontStyle: 'bold' };
+    const letters = [...title].map((ch) => this.add.text(0, 0, ch, style).setOrigin(0.5).setDepth(DEPTH.hud));
+    const width = letters.reduce((sum, l) => sum + l.width, 0);
+    let along = (curve.getLength() - width) / 2;
+    for (const letter of letters) {
+      const u = (along + letter.width / 2) / curve.getLength();
+      const at = curve.getPointAt(u);
+      const dir = curve.getTangentAt(u);
+      letter.setPosition(at.x, at.y).setRotation(Math.atan2(dir.y, dir.x)).setAlpha(0);
+      this.tweens.add({ targets: letter, alpha: 1, delay: 300, duration: 400 });
+      along += letter.width;
+    }
   }
 
   private confetti(): void {
@@ -94,9 +99,9 @@ export class FinalScene extends Phaser.Scene {
         speedY: { min: 90, max: 220 },
         speedX: { min: -50, max: 50 },
         lifespan: 4200,
-        frequency: 45,
+        frequency: 90,
         quantity: 1,
-        scale: { start: 0.26, end: 0.08 },
+        scale: { start: 0.22, end: 0.07 },
         alpha: { start: 1, end: 0.2 },
         rotate: { min: 0, max: 360 },
         tint: [0xffe066, 0xff8fc7, 0x8fffd0, 0xb98cff],

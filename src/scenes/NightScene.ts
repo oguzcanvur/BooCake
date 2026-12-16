@@ -88,6 +88,7 @@ type CoopEvent =
   | { k: 'perfect'; oven: number }
   | { k: 'bite'; slot: number; cid: number; target: Role }
   | { k: 'thief'; seat: number }
+  | { k: 'fire'; slot: number; cid: number; loc: Loc }
   | { k: 'steal'; item: CupcakeData; from: Loc }
   | { k: 'end'; end: NightEnd };
 
@@ -204,6 +205,8 @@ export class NightScene extends Phaser.Scene {
   private selected: Loc | null = null;
 
   private customers: (Customer | null)[] = [];
+  /** Seats of customers who are still storming off (nobody new sits there yet). */
+  private leavingSeats = new Set<number>();
   private ovens: OvenSlot[] = [];
   private bowls: Spot[] = [];
   private bags: Spot[] = [];
@@ -318,6 +321,7 @@ export class NightScene extends Phaser.Scene {
     this.tray = new Array(CONFIG.traySlots).fill(null);
     this.selected = null;
     this.customers = LAYOUT.customerSlotsX.map(() => null);
+    this.leavingSeats.clear();
     this.ovens = [];
     this.bowls = [];
     this.bags = [];
@@ -451,6 +455,7 @@ export class NightScene extends Phaser.Scene {
     this.customers.forEach((c, i) => {
       if (!c) return;
       c.update(dt);
+      if (c.kind === 'dragon' && !c.expired) this.dragonTick(c, dt);
       if (c.expired) {
         sfx(this, 'customer_left', 0.4);
         if (c.kind === 'ghost') {
@@ -1274,12 +1279,14 @@ export class NightScene extends Phaser.Scene {
       if (c.kind === 'ghost') this.serveGhost(c, item, pay, tip);
       else this.serveHappy(c, item, from, pay, tip);
     } else {
-      // wrong cupcake: it vanishes and the customer loses 20% of their patience (no money penalty)
+      // wrong cupcake: the customer takes it, hates it and storms off (the guided first customer stays and waits)
       this.stats.wrong++;
       this.breakStreak();
       this.emit({ k: 'wrong', slot: c.slot, cid: c.uid, item, from });
-      this.wrongFx(c, item, from);
-      c.hitPatience(CONFIG.wrongOrderPatiencePenalty);
+      if (c === this.tutorialCustomer) {
+        this.wrongFx(c, item, from);
+        c.hitPatience(CONFIG.wrongOrderPatiencePenalty);
+      } else this.stormOff(c, item, from);
     }
   }
 
@@ -1289,6 +1296,20 @@ export class NightScene extends Phaser.Scene {
       burst(this, c.x, c.y - 20, 'smoke_05', { count: 7, tint: 0xff4d6d, gravity: -40, speed: [30, 110], scale: [0.25, 0.6], additive: false }),
     );
     c.shake();
+  }
+
+  /** A wrong cupcake: it reaches the customer, they turn red and leave angry. The seat stays taken until then. */
+  private stormOff(c: Customer, item: CupcakeData, from: { x: number; y: number }): void {
+    this.customers[c.slot] = null;
+    this.leavingSeats.add(c.slot);
+    c.lock();
+    this.wrongFx(c, item, from);
+    this.time.delayedCall(260, () => c.refuse());
+    this.time.delayedCall(1100, () => {
+      sfx(this, 'customer_left', 0.4);
+      c.leave('angry');
+      this.leavingSeats.delete(c.slot);
+    });
   }
 
   private serveHappy(c: Customer, item: CupcakeData, from: { x: number; y: number }, pay: number, tip: number): void {
@@ -1418,7 +1439,7 @@ export class NightScene extends Phaser.Scene {
 
   /** Seat a new customer. `special` forces a special monster (for the daily guarantee). */
   private trySpawn(special?: SpecialId): boolean {
-    const free = this.customers.flatMap((c, i) => (c || i === this.thiefSeat ? [] : [i]));
+    const free = this.customers.flatMap((c, i) => (c || i === this.thiefSeat || this.leavingSeats.has(i) ? [] : [i]));
     if (free.length === 0 || this.customers.length - free.length >= this.day.seats) return false;
 
     // special monsters only come at their planned moments (no surprise extras), so every night can be learned
@@ -1504,6 +1525,35 @@ export class NightScene extends Phaser.Scene {
   }
 
   /** The thief runs in front of the counter. It takes everything on the tray, unless the guard is there. */
+  /** The dragon's fire: once per visit one cupcake on a plate or the tray (picked at random) is burnt. */
+  private dragonTick(c: Customer, dt: number): void {
+    c.fireIn -= dt;
+    if (c.fireIn > 0) return;
+    const at = (kind: 'plate' | 'tray', list: (CupcakeData | null)[]) => list.flatMap((item, i) => (item && item.bake !== 'burnt' ? [{ item, loc: { kind, i } as Loc }] : []));
+    const all = [...at('tray', this.tray), ...at('plate', this.plates)];
+    // nothing to burn yet: it waits for the next cupcake
+    if (all.length === 0) return;
+    const target = all[Math.floor(Math.random() * all.length)];
+    // only one cupcake per visit
+    c.fireIn = Infinity;
+    const to = this.locPos(target.loc);
+    c.breatheFire(to.x, to.y);
+    this.emit({ k: 'fire', slot: c.slot, cid: c.uid, loc: target.loc });
+    this.fireFx(target.loc);
+    const burnt: CupcakeData = { dough: target.item.dough, bake: 'burnt', tone: 1 };
+    if (target.loc.kind === 'plate') this.plates[target.loc.i] = burnt;
+    else this.tray[target.loc.i] = burnt;
+    this.refreshItems();
+  }
+
+  /** A ball of flame flies from the counter onto the cupcake. */
+  private fireFx(loc: Loc): void {
+    const to = this.locPos(loc);
+    sfx(this, 'burnt', 0.5);
+    floatText(this, to.x, to.y - 40, T.dragonBurnt, '#ff8a3a', 24);
+    burst(this, to.x, to.y, 'flame_01');
+  }
+
   /** Is a vampire at the counter right now? (The thief and the vampire never come at the same time.) */
   private vampireHere(): boolean {
     return this.customers.some((c) => c?.kind === 'vampire');
@@ -1519,7 +1569,7 @@ export class NightScene extends Phaser.Scene {
   }
 
   private spawnThief(): boolean {
-    const free = this.customers.flatMap((c, i) => (c || i === this.thiefSeat ? [] : [i]));
+    const free = this.customers.flatMap((c, i) => (c || i === this.thiefSeat || this.leavingSeats.has(i) ? [] : [i]));
     if (free.length === 0) return false;
     const seat = pick(this.rand.seats, free);
     this.thiefSeat = seat;
@@ -1725,7 +1775,7 @@ export class NightScene extends Phaser.Scene {
       }
       case 'wrong': {
         const c = cust(ev.slot, ev.cid);
-        if (c) this.wrongFx(c, ev.item, ev.from);
+        if (c) this.stormOff(c, ev.item, ev.from);
         return;
       }
       case 'left': {
@@ -1754,6 +1804,13 @@ export class NightScene extends Phaser.Scene {
         if (ev.target === this.role) this.time.delayedCall(LUNGE_ARRIVE_MS, () => this.bite());
         return;
       }
+      case 'fire':
+      {
+        const to = this.locPos(ev.loc);
+        cust(ev.slot, ev.cid)?.breatheFire(to.x, to.y);
+        this.fireFx(ev.loc);
+      }
+        return;
       case 'thief':
         this.guestThief(ev.seat);
         return;

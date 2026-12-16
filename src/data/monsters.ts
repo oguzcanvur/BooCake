@@ -121,6 +121,15 @@ export const SPECIAL_MONSTERS: Record<SpecialId, MonsterDef> = {
     hover: true,
     alpha: 0.92,
   },
+  dragon: {
+    id: 'dragon',
+    kind: 'dragon',
+    sprite: 'dragon',
+    skin: 0xf5a05a,
+    outfit: { type: 'stripes', color: 0xd8554a },
+    eyes: { style: 'round', color: 0x4a3340 },
+    nose: 'dot',
+  },
   thief: {
     id: 'thief',
     kind: 'thief',
@@ -139,6 +148,7 @@ export const SPECIAL_VARIANTS: Record<SpecialId, MonsterDef[]> = {
   vampire: [SPECIAL_MONSTERS.vampire],
   ghost: [SPECIAL_MONSTERS.ghost],
   thief: [SPECIAL_MONSTERS.thief],
+  dragon: [SPECIAL_MONSTERS.dragon],
 };
 
 export function pickSpecial(id: SpecialId, rand: () => number = Math.random): MonsterDef {

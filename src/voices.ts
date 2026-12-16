@@ -9,7 +9,7 @@ import type Phaser from 'phaser';
  * They play through Phaser's sound manager, so the mute button silences them too.
  */
 
-export type VoiceId = 'ghost' | 'witch' | 'wolf' | 'vampire' | 'mummy' | 'zombie' | 'thief';
+export type VoiceId = 'ghost' | 'witch' | 'wolf' | 'vampire' | 'mummy' | 'zombie' | 'thief' | 'dragon';
 
 const VOLUME = 0.32;
 
@@ -58,6 +58,8 @@ const VOICES: Record<Exclude<VoiceId, 'thief'>, Seg[]> = {
   ],
   // a slow sleepy groan with the mouth closed: "mmmhh..."
   mummy: [{ f0: 140, f1: 110, vowel: 'm', to: 'o', at: 0, len: 1.3, amp: 0.85, wob: 4 }],
+  // a gruff rising roar: "raaawr"
+  dragon: [{ f0: 130, f1: 230, vowel: 'o', to: 'a', at: 0, len: 0.45, breath: true, wob: 14 }, { f0: 230, f1: 110, vowel: 'a', to: 'u', at: 0.45, len: 0.7, breath: true, wob: 16 }],
   // a dragging "uuurgh", falling at the end
   zombie: [{ f0: 115, f1: 105, vowel: 'u', to: 'o', at: 0, len: 0.8, amp: 0.9, wob: 3 }, { f0: 105, f1: 80, vowel: 'o', to: 'a', at: 0.8, len: 0.5, amp: 0.8 }],
 };

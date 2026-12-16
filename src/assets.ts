@@ -58,6 +58,8 @@ export function queueLogo(scene: Phaser.Scene): void {
 export const BG_SHOP = 'bg_shop';
 /** Night view of the town with the bakery (the team's picture), behind the day map. */
 export const BG_MAP = 'bg_map';
+/** The Halloween party picture of the last screen (1600x1200, with a blank banner for the title). */
+export const BG_PARTY = 'bg_party';
 
 /** Workbench station pictures (the team's drawings, cut out of one sheet). */
 export const STATION_SPRITES = [
@@ -94,7 +96,7 @@ export type StationSprite = (typeof STATION_SPRITES)[number];
 export const stationKey = (n: StationSprite): string => `st_${n}`;
 
 /** Customer pictures (the team's character drawings, cut out of one sheet). */
-export const CHAR_SPRITES = ['wolf', 'vampire', 'ghost', 'witch', 'mummy', 'zombie'] as const;
+export const CHAR_SPRITES = ['wolf', 'vampire', 'ghost', 'witch', 'mummy', 'zombie', 'dragon'] as const;
 export type CharSprite = (typeof CHAR_SPRITES)[number];
 /** A character has three pictures, one per face: happy (the plain name), neutral (uneasy) and angry. */
 export type CharFace = 'happy' | 'neutral' | 'angry';
@@ -112,12 +114,16 @@ export const CHAR_FRAME: Record<CharSprite, { ox: number; oy: number; bodyW: num
   zombie: { ox: 0.5003, oy: 0.9877, bodyW: 277.1, bodyH: 492.0 },
   mummy: { ox: 0.5078, oy: 0.9515, bodyW: 239.4, bodyH: 430.0 },
   ghost: { ox: 0.5059, oy: 0.996, bodyW: 286.0, bodyH: 430.0 },
+  dragon: { ox: 0.5, oy: 0.995, bodyW: 290.0, bodyH: 495.0 },
   vampire: { ox: 0.5008, oy: 0.9964, bodyW: 282.3, bodyH: 438.0 },
 };
 
 /** The thief's pictures: standing, holding a cupcake (the cupcake itself is drawn in code), and the hand that goes over it. */
 export const THIEF_KEYS = { stand: 'thief_stand', hold: 'thief_hold', hand: 'thief_hand', sad: 'thief_sad' } as const;
 /** The security guard (the team's drawing, same picture frame as the thief). */
+/** The dragon's flame alone: its thin end (the mouth) is on the left, at this share of the picture's height. */
+export const DRAGON_FLAME_KEY = 'dragon_flame';
+export const DRAGON_FLAME_MOUTH = 0.66;
 export const GUARD_KEY = 'guard_img';
 /** The guard's full-body picture (he stands behind the counter and walks to the thief). */
 export const GUARD_FULL_KEY = 'guard_full';
@@ -142,7 +148,9 @@ export function queueAssets(scene: Phaser.Scene): void {
   for (const n of CUPCAKE_PIECES) scene.load.image(cupPieceKey(n), binaryUrl(`cupcake/${n}.webp`));
   scene.load.image(BG_SHOP, binaryUrl('bg/shop.webp'));
   scene.load.image(BG_MAP, binaryUrl('bg/map.webp'));
+  scene.load.image(BG_PARTY, binaryUrl('bg/party.webp'));
   for (const n of CHAR_SPRITES) for (const f of ['happy', 'neutral', 'angry'] as const) scene.load.image(charKey(n, f), binaryUrl(`chars/${n}${CHAR_FILE[f]}.webp`));
+  scene.load.image(DRAGON_FLAME_KEY, binaryUrl('chars/dragon_flame.webp'));
   scene.load.image(THIEF_KEYS.stand, binaryUrl('chars/thief.webp'));
   scene.load.image(THIEF_KEYS.hold, binaryUrl('chars/thief_hold.webp'));
   scene.load.image(THIEF_KEYS.hand, binaryUrl('chars/thief_hand.webp'));

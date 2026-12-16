@@ -110,6 +110,22 @@ export class SummaryScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- campaign
 
+  /** A gold strip with a coin that gently pulses, so the player notices there is money to spend. */
+  private shopBanner(y: number, message: string): Phaser.GameObjects.Container {
+    const text = this.add.text(18, 0, message, { fontFamily: FONT, fontSize: '23px', color: '#4a2a12', fontStyle: 'bold' }).setOrigin(0.5);
+    const w = text.width + 90;
+    const g = this.add.graphics();
+    g.fillStyle(0xffd66b, 1).fillRoundedRect(-w / 2, -24, w, 48, 24);
+    g.lineStyle(4, 0x5a3a34, 1).strokeRoundedRect(-w / 2, -24, w, 48, 24);
+    const x = -w / 2 + 28;
+    g.fillStyle(0xf2a32c, 1).fillCircle(x, 0, 16);
+    g.lineStyle(3, 0x5a3a34, 1).strokeCircle(x, 0, 16);
+    const sign = this.add.text(x, 0, '$', { fontFamily: FONT, fontSize: '22px', color: '#fff8ea', fontStyle: 'bold' }).setOrigin(0.5);
+    const banner = this.add.container(0, y, [g, sign, text]);
+    this.tweens.add({ targets: banner, scale: 1.06, duration: 550, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
+    return banner;
+  }
+
   private campaign(): void {
     const { earned, stats } = this.end;
     const night = currentNight();
@@ -138,17 +154,17 @@ export class SummaryScene extends Phaser.Scene {
     if (won) {
       const last = isLastNight();
       // before moving on, remind the player that the shop comes first
-      if (!last) panel.add(this.add.text(0, 150, T.shopReminder(index + 2), { fontFamily: FONT, fontSize: '21px', color: '#ffb4d9', fontStyle: 'bold' }).setOrigin(0.5));
+      if (!last) panel.add(this.shopBanner(154, T.shopReminder(gameState.wallet, index + 2)));
       // scenes keep the data of their last start, so the shop is told it is "between nights" (Next night button)
-      makeButton(this, W / 2, bottom - 100, 320, 70, last ? T.finish : T.toShop, () => (last ? this.go('Final') : this.go('Decorate', { from: 'between' })), {
+      makeButton(this, W / 2, bottom - 94, 250, 56, last ? T.finish : T.toShop, () => (last ? this.go('Final') : this.go('Decorate', { from: 'between' })), {
         color: 'green',
         depth,
-        fontSize: 32,
+        fontSize: 28,
       });
     } else {
-      makeButton(this, W / 2, bottom - 100, 320, 70, T.retry, () => this.go('Night', { mode: 'campaign' }), { color: 'red', depth, fontSize: 32 });
+      makeButton(this, W / 2, bottom - 94, 250, 56, T.retry, () => this.go('Night', { mode: 'campaign' }), { color: 'red', depth, fontSize: 28 });
     }
-    makeButton(this, W / 2, bottom - 36, 220, 52, T.menu, () => this.go('Menu'), { color: 'grey', tint: 0xb9a8ff, depth, fontSize: 22 });
+    makeButton(this, W / 2, bottom - 36,160, 40, T.menu, () => this.go('Menu'), { color: 'grey', tint: 0xb9a8ff, depth, fontSize: 19 });
   }
 
   // ---------------------------------------------------------------- league

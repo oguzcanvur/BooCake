@@ -1,7 +1,7 @@
 // ALL gameplay numbers live here (times, prices, goals, the night table, the league), so the game is easy to balance.
 // Change a value, save, and play: nothing else needs to be touched.
 
-export type SpecialId = 'vampire' | 'ghost' | 'thief';
+export type SpecialId = 'vampire' | 'ghost' | 'thief' | 'dragon';
 
 /** An ingredient id (dough, frosting or topping) from data/recipes.ts. */
 export type IngredientId = string;
@@ -123,7 +123,7 @@ const NIGHTS: NightConfig[] = [
     ],
     newIngredients: [],
   },
-  // 6: all three together
+  // 6: the dragon joins the three
   {
     name: 'Full Moon',
     length: 115,
@@ -133,9 +133,11 @@ const NIGHTS: NightConfig[] = [
     waves: [11, 8, 6],
     specials: [
       { id: 'ghost', at: 16 },
+      { id: 'dragon', at: 24 },
       { id: 'vampire', at: 32 },
       { id: 'thief', at: 48 },
       { id: 'ghost', at: 66 },
+      { id: 'dragon', at: 74 },
       { id: 'vampire', at: 82 },
       { id: 'thief', at: 95 },
     ],
@@ -151,12 +153,15 @@ const NIGHTS: NightConfig[] = [
     waves: [10, 7, 5],
     specials: [
       { id: 'ghost', at: 14 },
+      { id: 'dragon', at: 21 },
       { id: 'vampire', at: 28 },
       { id: 'thief', at: 40 },
       { id: 'ghost', at: 55 },
+      { id: 'dragon', at: 62 },
       { id: 'vampire', at: 68 },
       { id: 'thief', at: 80 },
       { id: 'ghost', at: 94 },
+      { id: 'dragon', at: 100 },
       { id: 'vampire', at: 106 },
     ],
     newIngredients: [],
@@ -189,6 +194,8 @@ export const CONFIG = {
 
   /** Vampire bite: the player cannot click for this long. */
   biteSec: 2,
+  /** The dragon at the counter breathes fire and burns one cupcake, once per visit, no sooner than `firstSec` after it arrives. */
+  dragonFire: { firstSec: 6 },
   /** Money left behind by a thief caught by the security guard. */
   guardBonus: 5,
   /** The thief steals at most this many cupcakes from the ready tray. */

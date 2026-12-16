@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CHAR_FRAME, CHAR_TEX_K, charKey, fxKey, type CharFace } from '../assets';
+import { CHAR_FRAME, CHAR_TEX_K, DRAGON_FLAME_KEY, DRAGON_FLAME_MOUTH, charKey, fxKey, type CharFace } from '../assets';
 import { DEPTH, LAYOUT } from '../config';
 import type { MonsterDef, Mood } from '../data/monsters';
 import { shade } from './cupcake';
@@ -154,7 +154,7 @@ export class MonsterView {
       this.picBox = scene.add.container(0, PIC_BOTTOM, [this.pic, this.picNext]);
       // the picture is cut flat at the bottom: when the character hops, that edge would show above the counter.
       // So the bottom strip of the picture is stretched downward (a longer body); the ghost floats and has no cut.
-      if (def.sprite !== 'ghost') {
+      if (def.sprite !== 'ghost' && this.atCounter) {
         const s = PIC_SCALE / CHAR_TEX_K;
         const mkBody = (src: Phaser.GameObjects.Image) => scene.add.image(0, 0, src.texture.key).setScale(s, BODY_EXTRA / BODY_STRIP);
         this.body = mkBody(this.pic);
@@ -353,6 +353,44 @@ export class MonsterView {
         });
       },
     });
+  }
+
+  /** The dragon opens its mouth and shoots a flame from it to the point (tx, ty). */
+  breatheFire(tx: number, ty: number, ms = 900): void {
+    const pic = this.pic;
+    const next = this.picNext;
+    if (!pic || !next || !this.picBox || this.gone || this.def.sprite !== 'dragon') return;
+    // the open-mouthed (happy) face while it breathes, whatever its mood
+    const frame = CHAR_FRAME[this.def.sprite];
+    const open = this.scene.add.image(0, 0, charKey('dragon')).setOrigin(frame.ox, frame.oy).setScale(PIC_SCALE / CHAR_TEX_K);
+    this.picBox.add(open);
+    pic.setVisible(false);
+    next.setVisible(false);
+    this.scene.time.delayedCall(ms, () => {
+      if (!open.active) return;
+      open.destroy();
+      if (!pic.active) return;
+      pic.setVisible(true);
+      next.setVisible(true);
+    });
+
+    // the flame starts at the mouth, turns toward the target and stretches until it reaches it
+    const mx = this.root.x + 4 * this.root.scaleX;
+    const my = this.root.y + 12 * this.root.scaleY;
+    const angle = Math.atan2(ty - my, tx - mx);
+    const left = Math.cos(angle) < 0;
+    const flame = this.scene.add
+      .image(mx, my, DRAGON_FLAME_KEY)
+      .setOrigin(0, left ? 1 - DRAGON_FLAME_MOUTH : DRAGON_FLAME_MOUTH)
+      .setFlipY(left)
+      .setRotation(angle)
+      .setDepth(DEPTH.fx);
+    const sx = (Phaser.Math.Distance.Between(mx, my, tx, ty) * 1.06) / flame.width;
+    const sy = 0.42;
+    flame.setScale(sx * 0.15, sy * 0.3);
+    this.scene.tweens.add({ targets: flame, scaleX: sx, scaleY: sy, duration: 220, ease: 'Quad.easeOut' });
+    this.scene.tweens.add({ targets: flame, scaleY: sy * 1.15, duration: 90, delay: 220, yoyo: true, repeat: 2 });
+    this.scene.tweens.add({ targets: flame, alpha: 0, delay: ms - 200, duration: 200, onComplete: () => flame.destroy() });
   }
 
   /** A little jump (used while running). */
