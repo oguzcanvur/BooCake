@@ -4,7 +4,7 @@ import { DEPTH, DOUGH_TABLES, FONT, H, JARS, LAYOUT, PLATES, POCKET, STATION_X, 
 import { CONFIG, WAVE_SPLIT, type SpecialId, type SpecialVisit, type Waves } from '../data/gameConfig';
 import { THIEF_KEYS } from '../assets';
 import { playVoice, type VoiceId } from '../voices';
-import { NORMAL_MONSTERS, SPECIAL_MONSTERS, SPECIAL_VARIANTS, pickNormal, pickSpecial, type MonsterDef } from '../data/monsters';
+import { NORMAL_MONSTERS, SPECIAL_MONSTERS, SPECIAL_VARIANTS, normalRound, pickSpecial, type MonsterDef } from '../data/monsters';
 import { bindRoom, otherRole, room as currentRoom, type CoopRoom, type Role } from '../net/coop';
 import {
   DOUGHS,
@@ -205,6 +205,9 @@ export class NightScene extends Phaser.Scene {
   private selected: Loc | null = null;
 
   private customers: (Customer | null)[] = [];
+  /** Regular customers still to come in this round (see normalRound), and the latest one. */
+  private round: MonsterDef[] = [];
+  private lastNormal: MonsterDef | undefined;
   /** Seats of customers who are still storming off (nobody new sits there yet). */
   private leavingSeats = new Set<number>();
   private ovens: OvenSlot[] = [];
@@ -322,6 +325,8 @@ export class NightScene extends Phaser.Scene {
     this.selected = null;
     this.customers = LAYOUT.customerSlotsX.map(() => null);
     this.leavingSeats.clear();
+    this.round = [];
+    this.lastNormal = undefined;
     this.ovens = [];
     this.bowls = [];
     this.bags = [];
@@ -422,7 +427,9 @@ export class NightScene extends Phaser.Scene {
         // when the counter is full, the next customer waits half a gap after a seat frees up (they used to
         // walk in the moment one was served, so customers seemed to come non-stop)
         const gap = this.nextGap();
-        this.spawnIn = this.trySpawn() ? gap : gap * 0.5;
+        // a special monster that is due gets the next free seat, so every planned visit really happens
+        const specialWaits = this.plan.some((p) => !p.done && p.id !== 'thief' && this.elapsed >= p.at && !(p.id === 'vampire' && this.thieves.length > 0));
+        this.spawnIn = !specialWaits && this.trySpawn() ? gap : gap * 0.5;
       }
     }
 
@@ -1437,6 +1444,12 @@ export class NightScene extends Phaser.Scene {
     return { key: 'dough', pointers: [dough], boxes };
   }
 
+  private nextNormal(): MonsterDef {
+    if (this.round.length === 0) this.round = normalRound(this.rand.customers, this.lastNormal);
+    this.lastNormal = this.round.shift()!;
+    return this.lastNormal;
+  }
+
   /** Seat a new customer. `special` forces a special monster (for the daily guarantee). */
   private trySpawn(special?: SpecialId): boolean {
     const free = this.customers.flatMap((c, i) => (c || i === this.thiefSeat || this.leavingSeats.has(i) ? [] : [i]));
@@ -1445,7 +1458,7 @@ export class NightScene extends Phaser.Scene {
     // special monsters only come at their planned moments (no surprise extras), so every night can be learned
     const kind: SpecialId | undefined = special;
     // seeded: in the league every player gets the same customers, orders and seats in the same order
-    const def = kind ? pickSpecial(kind, this.rand.customers) : pickNormal(this.rand.customers);
+    const def = kind ? pickSpecial(kind, this.rand.customers) : this.nextNormal();
     const slot = pick(this.rand.seats, free);
     sfx(this, 'customer_arrive', 0.25);
     // each character says hello in its own voice (ghost "wooo", witch "hehehe"...) as it pops up

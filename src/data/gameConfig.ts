@@ -160,6 +160,7 @@ const NIGHTS: NightConfig[] = [
       { id: 'dragon', at: 62 },
       { id: 'vampire', at: 68 },
       { id: 'thief', at: 80 },
+      { id: 'thief', at: 88 },
       { id: 'ghost', at: 94 },
       { id: 'dragon', at: 100 },
       { id: 'vampire', at: 106 },
@@ -193,7 +194,7 @@ export const CONFIG = {
   traySlots: 2,
 
   /** Vampire bite: the player cannot click for this long. */
-  biteSec: 2,
+  biteSec: 3,
   /** The dragon at the counter breathes fire and burns one cupcake, once per visit, no sooner than `firstSec` after it arrives. */
   dragonFire: { firstSec: 6 },
   /** Money left behind by a thief caught by the security guard. */

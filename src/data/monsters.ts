@@ -168,6 +168,16 @@ export const GUARD_MONSTER: MonsterDef = {
   pose: 'standing',
 };
 
-export function pickNormal(rand: () => number = Math.random): MonsterDef {
-  return NORMAL_MONSTERS[Math.floor(rand() * NORMAL_MONSTERS.length)];
+/**
+ * One of each regular customer in a random order. Customers are dealt from such a round one by one, so all looks come
+ * equally often. `last` (the previous customer) never comes twice in a row across two rounds.
+ */
+export function normalRound(rand: () => number = Math.random, last?: MonsterDef): MonsterDef[] {
+  const round = [...NORMAL_MONSTERS];
+  for (let i = round.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [round[i], round[j]] = [round[j], round[i]];
+  }
+  if (round[0] === last) round.push(round.shift()!);
+  return round;
 }

@@ -274,7 +274,7 @@ export const T = {
 /** New-customer cards shown at the start of the day a special monster first appears. */
 export const MONSTER_CARDS: Record<SpecialId, { name: string; text: string }> = {
   dragon: { name: 'Dragon', text: 'Dragon! Each visit it breathes fire once and burns a cupcake. Watch out!' },
-  vampire: { name: 'Vampire', text: 'Vampire! His bite freezes you for 2 s. Garlic keeps him off.' },
+  vampire: { name: 'Vampire', text: 'Vampire! His bite freezes you for 3 s. Garlic keeps him off.' },
   ghost: { name: 'Ghost', text: 'Ghost! Just for laughs: the cake falls through, but it pays in full.' },
   thief: { name: 'Thief', text: 'Thief! When a cupcake is ready he sneaks in and grabs it (from the tray first). A guard catches him.' },
 };
