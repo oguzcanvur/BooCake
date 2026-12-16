@@ -20,7 +20,37 @@ const PIC_SCALE = 0.745;
 const PIC_BOTTOM = COUNTER_OFFSET + 18;
 /** The bottom rows of a character picture (in picture pixels) that are stretched down, and how far (local units). */
 const BODY_STRIP = 6;
-const BODY_EXTRA = 46;
+const BODY_EXTRA = 70;
+const cutRows = new Map<string, number>();
+
+/**
+ * The picture row a character's body is continued from. Many pictures have an empty margin or a rounded edge at
+ * the bottom, so this is the lowest row that is still (almost) as wide as the body a bit higher up.
+ */
+function cutRow(scene: Phaser.Scene, key: string): number {
+  const known = cutRows.get(key);
+  if (known !== undefined) return known;
+  const img = scene.textures.get(key).getSourceImage() as HTMLImageElement;
+  const canvas = document.createElement('canvas');
+  canvas.width = img.width;
+  canvas.height = img.height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(img, 0, 0);
+  const data = ctx.getImageData(0, 0, img.width, img.height).data;
+  const width = (y: number) => {
+    let n = 0;
+    for (let x = 0; x < img.width; x++) if (data[(y * img.width + x) * 4 + 3] > 200) n++;
+    return n;
+  };
+  let y = img.height - 1;
+  while (y > 0 && width(y) === 0) y--;
+  const enough = width(Math.max(0, y - 60)) * 0.92;
+  while (y > 0 && width(y) < enough) y--;
+  // a few rows higher, above the dark edge line of the drawing
+  const row = Math.max(0, y - 5 - BODY_STRIP);
+  cutRows.set(key, row);
+  return row;
+}
 
 type P = [number, number];
 type G = Phaser.GameObjects.Graphics;
@@ -125,17 +155,12 @@ export class MonsterView {
       // the picture is cut flat at the bottom: when the character hops, that edge would show above the counter.
       // So the bottom strip of the picture is stretched downward (a longer body); the ghost floats and has no cut.
       if (def.sprite !== 'ghost') {
-        const mkBody = (src: Phaser.GameObjects.Image) => {
-          const h = src.height;
-          const s = PIC_SCALE / CHAR_TEX_K;
-          const r0 = h - BODY_STRIP;
-          const body = scene.add.image(0, (r0 - frame.oy * h) * s, src.texture.key).setOrigin(frame.ox, r0 / h);
-          body.setCrop(0, r0, src.width, BODY_STRIP);
-          body.setScale(s, BODY_EXTRA / BODY_STRIP);
-          return body;
-        };
+        const s = PIC_SCALE / CHAR_TEX_K;
+        const mkBody = (src: Phaser.GameObjects.Image) => scene.add.image(0, 0, src.texture.key).setScale(s, BODY_EXTRA / BODY_STRIP);
         this.body = mkBody(this.pic);
         this.bodyNext = mkBody(this.picNext).setAlpha(0);
+        this.fitBody(this.pic, this.body);
+        this.fitBody(this.picNext, this.bodyNext);
         this.picBox.addAt([this.body, this.bodyNext], 0);
       }
       this.inner.add(this.picBox);
@@ -202,6 +227,18 @@ export class MonsterView {
     });
   }
 
+  /** Cut the picture where its body is continued, and put the stretched strip right there. */
+  private fitBody(pic: Phaser.GameObjects.Image, body: Phaser.GameObjects.Image): void {
+    const frame = CHAR_FRAME[this.def.sprite!];
+    const key = pic.texture.key;
+    const row = cutRow(this.scene, key);
+    const { width, height } = pic;
+    pic.setCrop(0, 0, width, row + BODY_STRIP);
+    body.setTexture(key).setOrigin(frame.ox, row / height);
+    body.setY((row - frame.oy * height) * (PIC_SCALE / CHAR_TEX_K));
+    body.setCrop(0, row, width, BODY_STRIP);
+  }
+
   /**
    * Picture characters: 0 = normal colors, 1 = fully red with anger (follows the patience bar).
    * The angry picture is already red, so the tint only builds up while the character is happy or uneasy.
@@ -239,7 +276,7 @@ export class MonsterView {
     const bodyNext = this.bodyNext;
     if (bodyNext) this.scene.tweens.killTweensOf(bodyNext);
     next.setTexture(key).setAlpha(0);
-    bodyNext?.setTexture(key).setAlpha(0);
+    if (bodyNext) this.fitBody(next, bodyNext.setAlpha(0));
     this.applyTint();
     this.scene.tweens.add({
       targets: bodyNext ? [next, bodyNext] : next,
@@ -248,7 +285,7 @@ export class MonsterView {
       onComplete: () => {
         if (this.gone || !pic.active) return;
         pic.setTexture(key);
-        this.body?.setTexture(key);
+        if (this.body) this.fitBody(pic, this.body);
         next.setAlpha(0);
         bodyNext?.setAlpha(0);
       },

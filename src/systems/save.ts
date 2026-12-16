@@ -7,7 +7,7 @@ import { league } from './league';
 // It is saved at night boundaries (summary, shop purchases, next night), when the decoration changes and after
 // a league run. A night that was in progress when the page closed starts again from its beginning.
 //
-// Version 2 (5 nights, records per night, league scores) uses its own key. An older version-1 save (4 days) is
+// Version 2 (nights, records per night, league scores) uses its own key. An older version-1 save (4 days) is
 // read once and turned into version 2: the wallet, upgrades, decorations and cleared days are kept.
 
 const KEY = 'boocake-save-v2';
@@ -89,6 +89,11 @@ function apply(data: SaveData): void {
   // saves from before the new cupcake liners used other wrapper names
   if (!WRAPPERS.some((w) => w.id === decor.wrapper)) decor.wrapper = WRAPPERS[0].id;
   if (data.progress) Object.assign(progress, data.progress);
+  // finished on the earlier 5-night campaign: the nights added since are still to be played
+  if (progress.finished && !gameState.records[NIGHT_COUNT - 1]?.stars) {
+    progress.finished = false;
+    gameState.unlocked = Math.min(NIGHT_COUNT - 1, gameState.records.length);
+  }
   if (data.league) {
     league.best = Number(data.league.best) || 0;
     league.bySeed = { ...(data.league.bySeed ?? {}) };

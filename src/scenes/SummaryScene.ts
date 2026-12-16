@@ -129,14 +129,16 @@ export class SummaryScene extends Phaser.Scene {
 
     // the wallet line explains why money came in (or why not), so replays are clear
     const paidText = !won ? T.paidLost : result.firstClear ? T.paidFirst(result.paid) : result.paid > 0 ? T.paidImproved(result.paid) : T.paidNone;
-    panel.add(this.add.text(0, 120, paidText, { fontFamily: FONT, fontSize: '22px', color: won && result.paid > 0 ? '#ffe08a' : '#c9bdf0', fontStyle: 'bold' }).setOrigin(0.5));
+    panel.add(this.add.text(0, 90, paidText, { fontFamily: FONT, fontSize: '22px', color: won && result.paid > 0 ? '#ffe08a' : '#c9bdf0', fontStyle: 'bold' }).setOrigin(0.5));
     const recs = [result.newMoney ? T.recMoney : '', result.newStreak ? T.recStreak : '', result.newStars ? T.recStars : ''].filter(Boolean);
-    if (recs.length > 0) panel.add(this.add.text(0, 152, T.records(recs), { fontFamily: FONT, fontSize: '22px', color: '#7dffb0', fontStyle: 'bold' }).setOrigin(0.5));
+    if (recs.length > 0) panel.add(this.add.text(0, 118, T.records(recs), { fontFamily: FONT, fontSize: '22px', color: '#7dffb0', fontStyle: 'bold' }).setOrigin(0.5));
 
     const bottom = H / 2 - 10 + PANEL_H / 2;
     const depth = DEPTH.hud + 2;
     if (won) {
       const last = isLastNight();
+      // before moving on, remind the player that the shop comes first
+      if (!last) panel.add(this.add.text(0, 150, T.shopReminder(index + 2), { fontFamily: FONT, fontSize: '21px', color: '#ffb4d9', fontStyle: 'bold' }).setOrigin(0.5));
       // scenes keep the data of their last start, so the shop is told it is "between nights" (Next night button)
       makeButton(this, W / 2, bottom - 100, 320, 70, last ? T.finish : T.toShop, () => (last ? this.go('Final') : this.go('Decorate', { from: 'between' })), {
         color: 'green',

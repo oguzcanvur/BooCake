@@ -32,6 +32,7 @@ export const T = {
   mapPick: 'Clear a night to open the next one',
   mapTestNote: 'Test mode: every night is open',
   mapNewFlavors: 'New flavors!',
+  mapParty: 'Party time!',
   mapBest: (money: number) => `Best $${money}`,
   locked: 'Locked',
   menu: 'Menu',
@@ -57,7 +58,6 @@ export const T = {
   startDay: 'Start night',
   startRace: 'Start race',
   /** The wave rhythm of the night, shown on the intro card. */
-  waveInfo: (w: readonly number[]) => `Calm start (a customer every ~${w[0]} s), busier middle (~${w[1]} s), short rush at the end (~${w[2]} s).`,
   arrivesAt: (times: string[]) => `Comes when the clock shows ${times.join(' and ')}.`,
   newFlavor: (names: string[]) => `New flavor${names.length > 1 ? 's' : ''}: ${names.join(', ')}! Watch for ${names.length > 1 ? 'them' : 'it'} in the orders.`,
   leagueIntro: (seed: number, best: number) => `Challenge #${seed}   ·   ${best > 0 ? `Your best: ${best.toLocaleString('en-US')}` : 'No score yet'}`,
@@ -154,6 +154,7 @@ export const T = {
   raceAgain: 'Race again',
   retry: 'Try again',
   toShop: 'Shop',
+  shopReminder: (night: number) => `Next stop: the Shop! Buy upgrades before Night ${night}.`,
   finish: 'Finish',
 
   // shop
@@ -170,9 +171,9 @@ export const T = {
   mainMenu: 'Main menu',
   nextDay: 'Next night',
   garlicName: 'Garlic',
-  garlicDesc: "One night: the vampire can't bite you. He comes from Night 4.",
+  garlicDesc: "One night: the vampire can't bite you. He comes from Night 3.",
   guardName: 'Security Guard',
-  guardDesc: 'One night: catches the thief (+$5). He comes on Night 5.',
+  guardDesc: 'One night: catches the thief (+$5). He comes from Night 4.',
   ovenName: 'Extra Oven',
   ovenDesc: 'Bake two cakes at a time.',
   turboName: 'Turbo Oven',
@@ -181,8 +182,8 @@ export const T = {
   plateDesc: 'Room for one more cupcake (up to 4 plates).',
 
   // final
-  finalTitle: 'You won!',
-  finalText: 'BooCake is the best monster bakery in town!',
+  finalTitle: 'Halloween Party!',
+  finalText: 'Every monster in town came to celebrate BooCake, the best bakery of all!',
   playAgain: 'Play again',
 
   // how to play
@@ -227,13 +228,15 @@ export const T = {
   coopNext: 'Next night',
   coopAgain: 'Play again',
   coopPartnerPicks: 'Your partner picks what comes next...',
-  coopFinale: 'You won the Halloween Cup together!',
+  coopFinale: 'You made the Halloween Party happen together!',
   coopStory: [
     'Two friends, one tiny bakery on Hollow Lane. Tonight is the soft opening for the monsters of the town. One bakes, one decorates: talk to each other and keep the ovens busy!',
-    'Word got around fast. The Flavor Festival brings new flavors and a bigger crowd. Shout out the orders!',
-    'Something cold drifts through the door... A ghost wants cupcakes too. It is harmless, but it gets everywhere.',
+    'Something cold drifts through the door... A ghost wants cupcakes too, and there are new flavors. It is harmless, but it gets everywhere.',
     'The moon turns red and the vampire is coming. His bite freezes one of you for a moment: the other one has to keep the shop running!',
-    'The Halloween Cup! The whole town is here, and so is a sneaky thief who grabs ready cupcakes. Bake together, win together.',
+    'Keep an eye on your cupcakes: a sneaky thief grabs the ready ones!',
+    'Word got around fast. The crowd is bigger tonight. Shout out the orders!',
+    'A full moon, a full house. Ghost, vampire and thief are all out tonight.',
+    'The Halloween Party! The whole town is here. Bake together, celebrate together.',
   ],
 
   // Midnight League online leaderboard
@@ -260,7 +263,7 @@ export const T = {
 
   howToTitle: 'How to Play',
   howToSteps: [
-    'Pick a dough: it bakes in 5 seconds. Leave it past 10 seconds and it burns! Take it out in the gold part of the bar for a Perfect bonus (+$2).',
+    'Pick a dough: it bakes in about 4 seconds. Leave it past 10 seconds and it burns! Take it out in the gold part of the bar for a Perfect bonus (+$2).',
     'Move the baked cake to the plate, then add frosting and a topping.',
     'Give (or drag) the right cupcake to the customer. The faster, the bigger the tip! Cakes can wait on the tray, even plain ones.',
     'Special monsters come at set times, with a warning first: the vampire bites, the thief takes a cake from the tray. Buy garlic and a guard in the shop!',

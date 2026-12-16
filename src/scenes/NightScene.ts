@@ -570,7 +570,7 @@ export class NightScene extends Phaser.Scene {
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   }
 
-  /** The night's intro card: name, goal, the wave rhythm, and what is new tonight (one new thing at most). */
+  /** The night's intro card: name, goal, and what is new tonight (one new thing at most). */
   private showIntro(): void {
     if (this.mode === 'coop') return this.showCoopIntro();
     const cx = W / 2;
@@ -598,7 +598,7 @@ export class NightScene extends Phaser.Scene {
 
     const rowH = 124;
     const panelW = 720;
-    const panelH = 236 + rows.length * rowH;
+    const panelH = 186 + rows.length * rowH;
     const fit = Math.min(1, (H - 150) / panelH);
     const shownH = panelH * fit;
     const cy = (H - shownH - 100) / 2 + shownH / 2 + 8;
@@ -619,14 +619,9 @@ export class NightScene extends Phaser.Scene {
       ? T.leagueIntro(this.seed, league.bySeed[String(this.seed)] ?? 0)
       : `${T.goal(this.day.goal)}   ·   ${this.clockAt(0)}`;
     panel.add(this.add.text(0, top + 110, sub, { fontFamily: FONT, fontSize: '28px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5));
-    panel.add(
-      this.add
-        .text(0, top + 158, T.waveInfo(this.day.waves), { fontFamily: FONT, fontSize: '20px', color: '#c9bdf0', fontStyle: 'bold', align: 'center', wordWrap: { width: panelW - 80 } })
-        .setOrigin(0.5),
-    );
 
     rows.forEach((row, i) => {
-      const rowY = top + 214 + i * rowH + rowH / 2 - 10;
+      const rowY = top + 164 + i * rowH + rowH / 2 - 10;
       const rowBg = this.add.graphics();
       rowBg.fillStyle(0x000000, 0.2);
       rowBg.fillRoundedRect(-panelW / 2 + 24, rowY - rowH / 2 + 8, panelW - 48, rowH - 16, 18);

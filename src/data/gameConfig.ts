@@ -40,58 +40,124 @@ export interface NightConfig {
 /** Where the middle part and the rush begin, as a share of the night's length. */
 export const WAVE_SPLIT = { middle: 0.3, rush: 0.8 };
 
-/** The 5 campaign nights. One new thing per night at most: a flavor, or one special monster. */
+/**
+ * The 7 campaign nights. The ghost joins on night 2, the vampire on night 3 and the thief on night 4; each one
+ * then comes on every later night. Night 7 is the busiest one and ends with the Halloween party.
+ * (The thief comes at `at` at the earliest: he waits for a ready cupcake.)
+ */
 const NIGHTS: NightConfig[] = [
-  // 1: only the basic cupcake loop, two seats, a customer about every 22 s
-  { name: 'Opening Rehearsal', length: 100, goal: 20, patience: 80, seats: 2, waves: [23, 22, 21], specials: [], newIngredients: [] },
-  // 2: one new flavor (Red Velvet: 27 -> 36 recipes), still no special monsters
-  { name: 'Flavor Festival', length: 100, goal: 25, patience: 74, seats: 2, waves: [20, 18, 16], specials: [], newIngredients: ['redvelvet', 'cream', 'choco', 'cherry', 'bat'] },
-  // 3: the ghost (harmless and funny), third seat opens
+  // 1: only the basic cupcake loop, two seats, a customer about every 20 s
+  {
+    name: 'Opening Rehearsal',
+    length: 100,
+    goal: 20,
+    patience: 80,
+    seats: 2,
+    waves: [21, 20, 19],
+    specials: [],
+    newIngredients: [],
+  },
+  // 2: the ghost (harmless and funny) and the first new flavors
   {
     name: 'Ghost Shift',
+    length: 100,
+    goal: 25,
+    patience: 74,
+    seats: 2,
+    waves: [17, 14, 12],
+    specials: [
+      { id: 'ghost', at: 30 },
+      { id: 'ghost', at: 70 },
+    ],
+    newIngredients: ['redvelvet', 'cream', 'choco', 'cherry', 'bat'],
+  },
+  // 3: the vampire (garlic can be bought before this night), third seat; all flavors are open from here
+  {
+    name: 'Blood Moon',
     length: 105,
     goal: 30,
     patience: 68,
     seats: 3,
-    waves: [18, 16, 14],
-    specials: [
-      { id: 'ghost', at: 30 },
-      { id: 'ghost', at: 72 },
-    ],
-    // everything else opens here, so nights 3-5 use all 6 doughs, frostings and toppings (ekip isteği)
-    newIngredients: ['lemon', 'matcha', 'caramel', 'ghost'],
-  },
-  // 4: the vampire, always at the same moment (garlic can be bought before this night)
-  {
-    name: 'Blood Moon',
-    length: 105,
-    goal: 38,
-    patience: 62,
-    seats: 3,
-    waves: [17, 14, 12],
+    waves: [15, 12, 10],
     specials: [
       { id: 'ghost', at: 22 },
       { id: 'vampire', at: 45 },
-      { id: 'vampire', at: 86 },
+      { id: 'ghost', at: 72 },
+      { id: 'vampire', at: 88 },
+    ],
+    newIngredients: ['lemon', 'matcha', 'caramel', 'ghost'],
+  },
+  // 4: the thief (the guard can be bought before this night)
+  {
+    name: 'Sticky Fingers',
+    length: 105,
+    goal: 36,
+    patience: 64,
+    seats: 3,
+    waves: [13, 10, 8],
+    specials: [
+      { id: 'ghost', at: 20 },
+      { id: 'vampire', at: 40 },
+      { id: 'thief', at: 50 },
+      { id: 'ghost', at: 66 },
+      { id: 'thief', at: 82 },
+      { id: 'vampire', at: 90 },
     ],
     newIngredients: [],
   },
-  // 5: the thief joins the vampire and the ghost (the guard can be bought before this night)
+  // 5: all three, a faster crowd
   {
-    name: 'Halloween Cup',
+    name: 'Midnight Rush',
+    length: 110,
+    goal: 42,
+    patience: 60,
+    seats: 3,
+    waves: [12, 9, 7],
+    specials: [
+      { id: 'ghost', at: 18 },
+      { id: 'vampire', at: 36 },
+      { id: 'thief', at: 52 },
+      { id: 'ghost', at: 70 },
+      { id: 'thief', at: 85 },
+      { id: 'vampire', at: 96 },
+    ],
+    newIngredients: [],
+  },
+  // 6: all three together
+  {
+    name: 'Full Moon',
     length: 115,
     goal: 48,
     patience: 58,
     seats: 3,
-    waves: [16, 12, 10],
+    waves: [11, 8, 6],
     specials: [
-      { id: 'ghost', at: 18 },
-      { id: 'vampire', at: 40 },
-      // the thief comes twice; `at` is the earliest moment, he then waits for a ready cupcake (ekip isteği)
-      { id: 'thief', at: 50 },
-      { id: 'ghost', at: 80 },
-      { id: 'thief', at: 85 },
-      { id: 'vampire', at: 98 },
+      { id: 'ghost', at: 16 },
+      { id: 'vampire', at: 32 },
+      { id: 'thief', at: 48 },
+      { id: 'ghost', at: 66 },
+      { id: 'vampire', at: 82 },
+      { id: 'thief', at: 95 },
+    ],
+    newIngredients: [],
+  },
+  // 7: the night of the Halloween party
+  {
+    name: 'Halloween Party',
+    length: 120,
+    goal: 58,
+    patience: 56,
+    seats: 3,
+    waves: [10, 7, 5],
+    specials: [
+      { id: 'ghost', at: 14 },
+      { id: 'vampire', at: 28 },
+      { id: 'thief', at: 40 },
+      { id: 'ghost', at: 55 },
+      { id: 'vampire', at: 68 },
+      { id: 'thief', at: 80 },
+      { id: 'ghost', at: 94 },
+      { id: 'vampire', at: 106 },
     ],
     newIngredients: [],
   },
@@ -109,12 +175,13 @@ export const CONFIG = {
   wrongOrderPatiencePenalty: 0.2,
 
   /** Oven: seconds until cooked, and until burnt. (Cooked between cookSec and burnSec.) */
-  oven: { slots: 1, cookSec: 5, burnSec: 10 },
+  oven: { slots: 1, cookSec: 4.25, burnSec: 10 },
   /**
-   * The golden "perfect" moment on the oven bar (seconds after the dough went in): a cake taken out inside it
+   * The golden "perfect" moment on the oven bar (seconds after the dough went in; it starts when the cake is cooked,
+   * and the white line on the bar is drawn in its middle): a cake taken out inside it
    * says "Perfect!" and pays this much extra when it is served.
    */
-  perfectBake: { from: 6, to: 7.5, bonus: 2 },
+  perfectBake: { from: 4.25, to: 5.75, bonus: 2 },
   /** Plates the player starts with (more can be bought in the shop, see MAX_EXTRA_PLATES). */
   plates: { slots: 2 },
   /** How many finished cupcakes the ready tray holds. */
@@ -141,8 +208,8 @@ export const CONFIG = {
   stars: [1.0, 1.3, 1.6],
 
   /**
-   * Shop prices (permanent upgrades). Playing exactly the goals gives $20 + $25 + $30 = $75 before night 4
-   * (garlic $30 fits) and $113 before night 5 (garlic + guard = $75 fits).
+   * Shop prices (permanent upgrades). Playing exactly the goals gives $20 + $25 = $45 before night 3
+   * (garlic $30 fits) and $75 before night 4 (garlic + guard = $75 fits).
    */
   shop: { garlic: 30, guard: 45, oven: 50, plate: 30, turbo: 55 },
   /** Turbo Oven upgrade: every oven bakes this many times faster (cook, perfect moment and burn all come sooner). */
@@ -185,7 +252,7 @@ export const CONFIG = {
   },
 
   /**
-   * "Two Bakers": the 2-player co-op story on two devices (docs/multiplayer-plan.md). The same 5 nights as the
+   * "Two Bakers": the 2-player co-op story on two devices (docs/multiplayer-plan.md). The same 7 nights as the
    * campaign (same flavors and monsters at the same moments), tuned for two pairs of hands: more customers and
    * bigger goals. Everyone gets the same kitchen; campaign upgrades do not count here.
    */

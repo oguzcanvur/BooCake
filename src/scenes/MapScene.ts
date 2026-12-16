@@ -18,11 +18,13 @@ import { drawStar } from '../ui/icons';
  * middle of the background picture so it stays visible).
  */
 const STOPS = [
-  { x: 170, y: 420 },
-  { x: 395, y: 275 },
-  { x: 640, y: 298 },
-  { x: 885, y: 240 },
-  { x: 1105, y: 372 },
+  { x: 100, y: 420 },
+  { x: 280, y: 280 },
+  { x: 460, y: 318 },
+  { x: 640, y: 238 },
+  { x: 820, y: 330 },
+  { x: 1000, y: 232 },
+  { x: 1180, y: 372 },
 ];
 const NODE_R = 52;
 /** The pictures of what is new on a night (monster or flavor): height and spacing. */
@@ -192,7 +194,11 @@ export class MapScene extends Phaser.Scene {
       flavorText.setX(cursor);
       stop.add(flavorText);
     }
-    const lineY = icons.length > 0 ? NODE_R + 126 : flavorText ? NODE_R + 90 : NODE_R + 68;
+    let lineY = icons.length > 0 ? NODE_R + 126 : flavorText ? NODE_R + 90 : NODE_R + 68;
+    if (i === NIGHT_COUNT - 1) {
+      stop.add(this.add.text(0, NODE_R + 68, T.mapParty, { ...label, fontSize: '16px', color: '#ffe08a' }).setOrigin(0.5));
+      lineY = NODE_R + 90;
+    }
     if (rec.bestMoney > 0) {
       stop.add(this.add.text(0, lineY, T.mapBest(rec.bestMoney), { ...label, fontSize: '16px', color: '#ffd6ec' }).setOrigin(0.5));
     }

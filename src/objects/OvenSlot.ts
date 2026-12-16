@@ -224,7 +224,7 @@ export class OvenSlot {
       dyn.strokeRoundedRect(wx - 6, wy - 6, WIN.w + 12, WIN.h + 12, 9);
     }
 
-    // progress bar with a tick where the cupcake becomes cooked
+    // progress bar: green from the moment the cupcake is cooked
     if (this.cupcake) {
       const bx = x - BAR.w / 2;
       const by = this.y + BAR.dy - BAR.h / 2;
@@ -233,9 +233,6 @@ export class OvenSlot {
       const color = state === 'raw' ? COLORS.warn : state === 'ready' ? COLORS.good : COLORS.bad;
       dyn.fillStyle(color, 1);
       dyn.fillRoundedRect(bx, by, Math.max(BAR.h, BAR.w * frac), BAR.h, 4);
-      const tx = bx + BAR.w * (this.cookSec / this.burnSec);
-      dyn.lineStyle(2, 0xffffff, 1);
-      dyn.lineBetween(tx, by - 3, tx, by + BAR.h + 3);
       // the golden "perfect" zone: a gold frame on the bar (bright while the cake is inside it)
       const p = CONFIG.perfectBake;
       const gx0 = bx + BAR.w * (p.from / this.burnSec);
@@ -245,6 +242,10 @@ export class OvenSlot {
       dyn.fillRect(gx0, by, gx1 - gx0, BAR.h);
       dyn.lineStyle(on ? 3 : 2, 0xffc93a, 1);
       dyn.strokeRect(gx0, by - 2, gx1 - gx0, BAR.h + 4);
+      // a white tick in the middle of the golden zone: the best moment to take the cake out
+      const tx = (gx0 + gx1) / 2;
+      dyn.lineStyle(2, 0xffffff, 1);
+      dyn.lineBetween(tx, by - 3, tx, by + BAR.h + 3);
       dyn.lineStyle(2, INK, 1);
       dyn.strokeRoundedRect(bx, by, BAR.w, BAR.h, 4);
     }
