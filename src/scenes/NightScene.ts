@@ -406,8 +406,7 @@ export class NightScene extends Phaser.Scene {
     const tutorial = this.tutorialCustomer !== null;
     if (!tutorial) this.elapsed += dt;
 
-    // the ovens run at half speed during the first-order guide, so the first cupcake can be read about and caught in time
-    for (const oven of this.ovens) oven.update(tutorial ? dt * 0.5 : dt);
+    for (const oven of this.ovens) oven.update(dt);
 
     // waves: calm start, steady middle, short rush at the end
     this.wave = this.waveAt(this.elapsed);

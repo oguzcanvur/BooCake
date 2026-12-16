@@ -49,8 +49,8 @@ const NIGHTS: NightConfig[] = [
   // 1: only the basic cupcake loop, two seats, a customer about every 20 s
   {
     name: 'Opening Rehearsal',
-    length: 100,
-    goal: 20,
+    length: 60,
+    goal: 15,
     patience: 80,
     seats: 2,
     waves: [21, 20, 19],
@@ -208,8 +208,8 @@ export const CONFIG = {
   stars: [1.0, 1.3, 1.6],
 
   /**
-   * Shop prices (permanent upgrades). Playing exactly the goals gives $20 + $25 = $45 before night 3
-   * (garlic $30 fits) and $75 before night 4 (garlic + guard = $75 fits).
+   * Shop prices (permanent upgrades). Playing exactly the goals gives $15 + $25 = $40 before night 3
+   * (garlic $30 fits) and $70 before night 4 (garlic + guard = $75 fits).
    */
   shop: { garlic: 30, guard: 45, oven: 50, plate: 30, turbo: 55 },
   /** Turbo Oven upgrade: every oven bakes this many times faster (cook, perfect moment and burn all come sooner). */
