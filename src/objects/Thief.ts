@@ -95,8 +95,8 @@ export class Thief {
     const root = this.root;
     const outcome = decide();
     if (outcome === 'wait') {
-      if (Math.random() < 0.35) this.scene.tweens.add({ targets: this.inner, angle: { from: -5, to: 5 }, duration: 240, yoyo: true, onComplete: () => this.inner.setAngle(0) });
-      this.scene.time.delayedCall(500, () => this.act(decide, exitX, onDone, onCaught));
+      if (Math.random() < 0.07) this.scene.tweens.add({ targets: this.inner, angle: { from: -5, to: 5 }, duration: 240, yoyo: true, onComplete: () => this.inner.setAngle(0) });
+      this.scene.time.delayedCall(100, () => this.act(decide, exitX, onDone, onCaught));
       return;
     }
     if (outcome === 'caught') {

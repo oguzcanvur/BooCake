@@ -428,7 +428,7 @@ export class NightScene extends Phaser.Scene {
         // walk in the moment one was served, so customers seemed to come non-stop)
         const gap = this.nextGap();
         // a special monster that is due gets the next free seat, so every planned visit really happens
-        const specialWaits = this.plan.some((p) => !p.done && p.id !== 'thief' && this.elapsed >= p.at && !(p.id === 'vampire' && this.thieves.length > 0));
+        const specialWaits = this.plan.some((p) => !p.done && this.elapsed >= p.at && !(p.id === 'thief' && this.thieves.length > 0));
         this.spawnIn = !specialWaits && this.trySpawn() ? gap : gap * 0.5;
       }
     }
@@ -436,22 +436,19 @@ export class NightScene extends Phaser.Scene {
     // planned special monsters: a warning banner first, then they arrive at their moment
     for (const p of this.plan) {
       if (p.done) continue;
-      // the thief gives no early warning: he shows up when a cupcake is ready (see below)
+      // the thief gives no early warning (see below)
       if (!p.warned && p.id !== 'thief' && this.elapsed >= p.at - CONFIG.specialWarningSec) {
         p.warned = true;
         this.warnSpecial(p.id);
       }
       if (this.elapsed < p.at) continue;
       if (p.id === 'thief') {
-        // after his moment he waits for a ready cupcake, a free seat, and no vampire at the counter
-        if (this.thiefLoot().length > 0 && !this.vampireHere() && this.spawnThief()) {
+        // at his moment he takes the next free seat and waits there for a cupcake, so he is always seen
+        if (this.thieves.length === 0 && this.spawnThief()) {
           p.done = true;
           p.warned = true;
           this.warnSpecial('thief');
         }
-      } else if (p.id === 'vampire' && this.thieves.length > 0) {
-        // the vampire waits until the thief is gone
-        continue;
       } else if (this.trySpawn(p.id)) {
         p.done = true;
         // a special monster takes the next regular customer's turn
@@ -1553,7 +1550,8 @@ export class NightScene extends Phaser.Scene {
     c.breatheFire(to.x, to.y);
     this.emit({ k: 'fire', slot: c.slot, cid: c.uid, loc: target.loc });
     this.fireFx(target.loc);
-    const burnt: CupcakeData = { dough: target.item.dough, bake: 'burnt', tone: 1 };
+    // frosting and topping stay on the cake, charred (see cupcakeArt)
+    const burnt: CupcakeData = { ...target.item, bake: 'burnt', tone: 1, perfect: false };
     if (target.loc.kind === 'plate') this.plates[target.loc.i] = burnt;
     else this.tray[target.loc.i] = burnt;
     this.refreshItems();
@@ -1563,13 +1561,7 @@ export class NightScene extends Phaser.Scene {
   private fireFx(loc: Loc): void {
     const to = this.locPos(loc);
     sfx(this, 'burnt', 0.5);
-    floatText(this, to.x, to.y - 40, T.dragonBurnt, '#ff8a3a', 24);
     burst(this, to.x, to.y, 'flame_01');
-  }
-
-  /** Is a vampire at the counter right now? (The thief and the vampire never come at the same time.) */
-  private vampireHere(): boolean {
-    return this.customers.some((c) => c?.kind === 'vampire');
   }
 
   /** The thief comes to a free seat at the counter (kept free for him until he leaves). False if none is free. */
@@ -1594,7 +1586,9 @@ export class NightScene extends Phaser.Scene {
     thief.run(
       LAYOUT.customerSlotsX[seat],
       (): ThiefOutcome => {
-        // at most one ready cupcake; if it was served in the meantime he waits for the next one
+        // he does not grab while the player is frozen by a bite: that would be unfair
+        if (this.time.now < this.lockUntil) return 'wait';
+        // at most one ready cupcake; if there is none yet he waits for one
         const loot = this.thiefLoot().slice(0, CONFIG.thiefSteals);
         if (loot.length === 0) return 'wait';
         this.emit({ k: 'steal', item: loot[0].c, from: loot[0].loc });

@@ -85,7 +85,6 @@ export const T = {
   burntSelected: 'Plates are full: burnt cake picked, click the trash',
   ready: 'Ready!',
   perfect: 'Perfect!',
-  dragonBurnt: 'Burnt!',
   perfectBonus: (n: number) => `Perfect +$${n}`,
   burnt: 'Burnt!',
   wrongOrder: 'Wrong cupcake!',
@@ -267,7 +266,7 @@ export const T = {
     'Pick a dough: it bakes in about 4 seconds. Leave it past 10 seconds and it burns! Take it out in the gold part of the bar for a Perfect bonus (+$2).',
     'Move the baked cake to the plate, then add frosting and a topping.',
     'Give (or drag) the right cupcake to the customer. The faster, the bigger the tip! Cakes can wait on the tray, even plain ones.',
-    'Special monsters come at set times, with a warning first: the vampire bites, the thief takes a cake from the tray. Buy garlic and a guard in the shop!',
+    'Special monsters come at set times: the vampire bites, the thief steals a ready cake, the dragon burns one. Buy garlic and a guard in the shop!',
   ],
 };
 
@@ -276,5 +275,5 @@ export const MONSTER_CARDS: Record<SpecialId, { name: string; text: string }> = 
   dragon: { name: 'Dragon', text: 'Dragon! Each visit it breathes fire once and burns a cupcake. Watch out!' },
   vampire: { name: 'Vampire', text: 'Vampire! His bite freezes you for 3 s. Garlic keeps him off.' },
   ghost: { name: 'Ghost', text: 'Ghost! Just for laughs: the cake falls through, but it pays in full.' },
-  thief: { name: 'Thief', text: 'Thief! When a cupcake is ready he sneaks in and grabs it (from the tray first). A guard catches him.' },
+  thief: { name: 'Thief', text: 'Thief! He sneaks in and grabs the first ready cupcake (from the tray first). A guard catches him.' },
 };

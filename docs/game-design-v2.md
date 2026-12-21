@@ -1,9 +1,7 @@
 # BooCake: Oyun Tasarım Dokümanı (v2)
 
-> Ekip tarafından yazılan ayrıntılı sürüm (2026-11-18). Önceki özet [game-design.md](game-design.md)'nin yerine **bu doküman geçerlidir**;
-> ikisi çelişirse bu kazanır. Aşağıdaki metin ekibin verdiği haliyle korunmuştur; sonundaki "Uygulama notları" bölümü Claude'un eklemesidir.
-
-Bu doküman, oyunu kodlayacak/geliştirecek bir yapay zekâ ya da kişi için hazırlanmıştır. Oyunun fikri, kuralları, sayısal değerleri ve teknik beklentileri burada eksiksiz anlatılır. Belirtilmeyen bir detay olursa basit olanı seç ve bu dokümandaki ruha sadık kal.
+> Ekip tarafından yazılan sürümün (2026-11-18) oyunun güncel haline göre güncellenmiş hali (2026-12-21, Claude). Eski metin git geçmişindedir.
+> Önceki özet [game-design.md](game-design.md) ile çelişirse bu doküman geçerlidir.
 
 ## 1. Bağlam
 - **Ders:** CENG 361 – Innovative Game Design (Activity 3: Game Concept Design)
@@ -12,13 +10,13 @@ Bu doküman, oyunu kodlayacak/geliştirecek bir yapay zekâ ya da kişi için ha
 - **Sunum:** Sınıfta bir dizüstü bilgisayardan, tarayıcıda açılarak gösterilecek.
 
 ## 2. Oyunun Özeti
-BooCake, canavarlara özel bir cupcake dükkânı işlettiğin, zamana karşı sipariş hazırlama oyunudur. Canavar müşteriler gelir, istedikleri cupcake'i (hamur + krema rengi + topping) söyler. Oyuncu cupcake'i fırında pişirir, süsler ve müşteriye verir. Geç kalırsan müşteri sinirlenir ve daha az bahşiş verir. Bazı özel canavarlar ise ortalığı karıştırır: vampir ısırır, hırsız kekleri çalar, hayalet keki tutamaz.
+BooCake, canavarlara özel bir cupcake dükkânı işlettiğin, zamana karşı sipariş hazırlama oyunudur. Canavar müşteriler gelir ve istedikleri cupcake'i (hamur + krema + süs) sipariş eder. Oyuncu cupcake'i pişirir, süsler ve müşteriye verir. Geç kalırsan müşteri sinirlenir ve daha az bahşiş verir. Özel canavarlar ortalığı karıştırır: vampir ısırır, hırsız kek çalar, ejderha kek yakar, hayalet keki tutamaz.
 
 - **Tagline:** Bake cupcakes for monsters before they get angry!
-- **Platform:** Dijital (web tarayıcısı)
-- **Oyuncu sayısı:** 1
+- **Platform:** Web tarayıcısı (fare; telefonda dokunmatik)
+- **Oyuncu sayısı:** 1; "Two Bakers" modunda 2 (iki ayrı cihaz)
 - **Hedef kitle:** 10 yaş ve üzeri, casual oyuncular
-- **Bir gün (seviye) süresi:** 2,5 dakika (150 saniye)
+- **Uzunluk:** 7 gecelik kampanya; bir gece 60–120 saniye
 
 ## 3. Oynanış Türleri (Kinds of Play – Macklin & Sharp, Bölüm 3)
 
@@ -27,202 +25,128 @@ BooCake, canavarlara özel bir cupcake dükkânı işlettiğin, zamana karşı s
 | 1. Ana | Skill-Based: Combined | Hızlı tıklama (el becerisi) + siparişleri akılda tutma, fırını yönetme (zihinsel) |
 | 2. İkincil | Chance & Uncertainty: Strategic | Özel canavarlar rastgele gelir; oyuncu parasını sarımsak/güvenliğe harcayarak önlem alır |
 | 3. Üçüncül | Whimsical: Silly | Isıran vampir, kek çalan hırsız, keki içinden düşüren hayalet |
-| 4. Ekstra | Role-Playing: Progression | Dükkân sahibi rolü; her gün yeni canavar ve yükseltme açılır |
+| 4. Ekstra | Role-Playing: Progression | Dükkân sahibi rolü; geceler ilerledikçe yeni canavarlar ve malzemeler açılır |
 
 **Tasarım ilkesi ("baharat" metaforu):** Oyunun omurgası beceridir. Şans ve komiklik tat katar ama oyuncunun kontrolünü elinden almamalı. Bir özel canavar oyuncuyu asla tek başına yenilgiye sürüklememeli.
 
 ## 4. Ekran Düzeni
-Tek sabit ekran, yatay (16:9, ör. 1280×720 tasarlanıp ölçeklenir).
+Tek sabit ekran, 16:9 (1280×720 tasarlanır, pencereye göre ölçeklenir).
 
-```
-+--------------------------------------------------------------+
-| Gün 2   ⏱ 1:47        💰 $54 / Hedef $90                     |  <- HUD
-+--------------------------------------------------------------+
-|   [Müşteri 1]       [Müşteri 2]       [Müşteri 3]            |  <- Tezgâh (3 yer)
-|   sipariş balonu    sipariş balonu    sipariş balonu         |
-|   sabır çubuğu      sabır çubuğu      sabır çubuğu           |
-+--------------------------------------------------------------+
-|  [Hazır Tepsi: 2 slot]                         [Çöp kutusu]  |
-+--------------------------------------------------------------+
-| HAMUR: [Vanilya][Çikolata][Çilek]   FIRIN: [Slot 1][Slot 2]  |
-| TABAK (hazırlık alanı)                                       |
-| KREMA: [Pembe][Yeşil][Mor]   TOPPING: [Şeker][Göz][Örümcek]  |
-+--------------------------------------------------------------+
-```
-
-- Üst kısım: müşteriler (en fazla 3 aynı anda).
-- Orta: hazır tepsi (süslenmiş cupcake'lerin beklediği yer, 2 slot) ve çöp kutusu.
-- Alt: istasyonlar (hamur, fırın, tabak, krema, topping).
+- **Üst çubuk:** gece, saat, kazanılan para / hedef, durdurma ve ses düğmeleri.
+- **Müşteriler:** tezgâhın arkasında, sipariş fişi ve sabır çubuğuyla (en fazla 3).
+- **Çalışma tezgâhı (iki kat):** hamur masaları ve kâseler, fırınlar, hazır tepsi (2 yer), tabaklar, krema torbaları, süs kavanozları, çöp kutusu.
 
 ## 5. Kontroller
-- Sadece fare, sol tık. Sürükle-bırak yok (sunumda hata riskini azaltmak için).
-- Tıklama akışı "seç, sonra hedefe tıkla" mantığındadır.
+- Tıkla: seç, sonra hedefe tıkla.
+- Sürükle-bırak: keki fırından, tabaktan ya da tepsiden müşteriye, tabağa, tepsiye veya çöpe sürükleyebilirsin.
+- P / Esc: durdur.
 
 ## 6. Cupcake Sistemi
 
 ### 6.1 Malzemeler
 
-| Katman | Seçenekler |
-|--------|-----------|
-| Hamur | Vanilya, Çikolata, Çilek |
-| Krema rengi | Pembe, Yeşil, Mor |
-| Topping | Şeker serpme, Göz şekeri, Örümcek şekeri |
+| Katman | İlk geceden | 2. gecede eklenen | 3. gecede eklenen |
+|--------|-------------|-------------------|-------------------|
+| Hamur | Vanilla, Chocolate, Strawberry | Red Velvet | Lemon, Matcha |
+| Krema | Strawberry, Pistachio, Blueberry | Vanilla, Chocolate | Caramel |
+| Süs | Sprinkles, Eyes, Spiders | Cherry, Bats | Ghosts |
 
-Toplam 3 × 3 × 3 = 27 kombinasyon.
+3. geceden itibaren 6 × 6 × 6 = 216 tarif.
 
 ### 6.2 Hazırlama akışı
-1. **Hamur butonuna tıkla:** boş bir fırın slotuna o hamur girer ve pişmeye başlar. İki slot da doluysa hiçbir şey olmaz (küçük bir "dolu" sallanma animasyonu).
-2. **Pişme:** Fırına girdikten sonra:
-   - 0–5 sn: pişiyor (çiğ). Alınamaz. Slotun altında dolan bir ilerleme çubuğu var.
-   - 5–10 sn: pişti. Rengi yavaş yavaş koyulaşır (açık altın → kahverengiye). Bu aralıkta alınabilir ve geçerlidir.
-   - 10 sn: yandı. Siyah olur, üstünden duman çıkar. Alınabilir ama tek gideceği yer çöptür.
-3. **Fırın slotuna tıkla (pişmişse):** kek tabağa geçer. Tabak doluysa olmaz.
-4. **Krema rengine tıkla:** tabaktaki keke krema eklenir.
-5. **Topping'e tıkla:** kekin üstüne topping eklenir. Sıra zorunlu: önce krema, sonra topping.
-6. **Tamamlanan cupcake:** iki yoldan biri seçilir:
-   - Doğrudan müşteriye tıkla: tabaktaki cupcake ona verilir.
-   - Hazır tepsiye tıkla: cupcake tepside bekler (2 slot). Daha sonra tepsideki cupcake'e, ardından müşteriye tıklanarak servis yapılır.
-7. **Çöp kutusu:** Seçili olan şey (tabaktaki kek, tepsideki cupcake veya fırındaki yanık kek) çöpe atılır.
+1. Hamur kâsesine tıkla: hamur boş fırına girer.
+2. Kek 4,25 saniyede pişer, 10 saniyede yanar.
+3. **Perfect:** kek 4,25–5,75 saniye arasında (çubuktaki altın bölge) çıkarılırsa servis edilince +$2 kazandırır.
+4. Pişen keke tıkla: boş tabağa geçer.
+5. Önce krema, sonra süs eklenir.
+6. Cupcake müşteriye verilir ya da tepside bekletilir (süslenmemiş kek de bekleyebilir).
 
-*Tasarım notu:* Hazır tepsi bilinçli olarak var. Oyuncu önceden cupcake hazırlayıp bekletebilir; bu da hırsız canavarına hedef oluşturur (bkz. 8.3).
-
-### 6.3 Yanık kek kuralı
-Yanık kek tabağa alınabilir ama süslenemez. Sadece çöpe atılabilir. Müşteriye verilmesine izin verilmez.
+### 6.3 Yanık kek
+Süslenemez ve verilemez; yalnızca çöpe atılır.
 
 ## 7. Müşteriler
 
 ### 7.1 Geliş
-- Tezgâhta 3 yer var. Boş yer varsa belirli aralıklarla yeni müşteri gelir.
-- Her müşteri gelince başının üstünde sipariş balonu belirir: hamur + krema + topping ikonları.
+Tezgâhta 2 ya da 3 yer açıktır. Müşteri akışı her gece sakin başlar, hızlanır ve sonda kısa bir zirve yapar. Normal müşteriler: zombi, mumya, kurt adam, cadı.
 
 ### 7.2 Sabır ve ruh hali
-Her müşterinin bir sabır çubuğu vardır. Zamanla azalır.
 
-| Sabır | Ruh hali | Görsel |
-|-------|----------|--------|
-| %100–60 | Mutlu | Gülen yüz, yeşil çubuk |
-| %60–30 | Huzursuz | Düz yüz, sarı çubuk |
-| %30–0 | Sinirli | Kızgın yüz, kırmızı çubuk, hafif titreme |
-| %0 | Gider | Kızgın şekilde çıkar, para vermez |
+| Sabır | Ruh hali |
+|-------|----------|
+| %50'nin üstü | Mutlu |
+| %20–50 | Huzursuz |
+| %20'nin altı | Sinirli |
+| %0 | Kızgın şekilde gider, para vermez |
 
 ### 7.3 Ödeme
-- Cupcake fiyatı: **$5** (doğru sipariş verildiğinde her zaman)
-- Bahşiş (servis anındaki ruh haline göre): Mutlu **+$5**, Huzursuz **+$2**, Sinirli **+$0**
-- Para ekranda müşterinin üstünde "+$10" gibi uçan bir yazıyla gösterilir.
+Doğru cupcake $5 + bahşiş (mutlu +$5, huzursuz +$2, sinirli $0).
 
 ### 7.4 Yanlış sipariş
-Yanlış cupcake verilirse müşteri reddeder, cupcake yok olur ve müşterinin sabrı %20 düşer. (Para cezası yok; basit tutalım.)
+Müşteri yanlış cupcake'i alır, sinirlenip para ödemeden gider. (1. gecenin rehber müşterisi gitmez, yalnızca sabrı %20 düşer.)
 
-### 7.5 Normal canavarlar
-Normal müşteriler sadece görsel çeşitlilik içindir, kuralları aynıdır: Zombi, Mumya, Kurt Adam, Balçık (slime). Rastgele seçilir.
+### 7.5 Sürpriz sipariş
+2. geceden itibaren normal müşterilerin %15'i "Surprise me!" der; bitmiş ve yanmamış her cupcake kabul edilir.
 
 ## 8. Özel Canavarlar
-Özel canavarlar normal müşteri havuzuna belirli bir olasılıkla karışır. Her gün en az bir kez her açık özel canavar gelmeli (oyuncu mekaniği mutlaka görsün diye).
+Kampanyada özel canavarlar rastgele değil, her gecenin planındaki anlarda gelir. Gece başındaki kartta gelecekleri saat (hırsız için kaç kez geleceği) yazar.
 
-### 8.1 Vampir 🧛
-- **Ne zaman açılır:** 2. gün
-- **Davranış:** Tezgâha geldiği anda oyuncuyu ısırır. Ekran 5 saniye kırmızıya döner, "ISIRILDIN!" yazısı çıkar ve oyuncu 5 saniye hiçbir şeye tıklayamaz. Fırın bu sırada çalışmaya devam eder (yani kekler yanabilir; gerilimin kaynağı bu). Isırdıktan sonra normal müşteri gibi sipariş verir.
-- **Karşı önlem:** Dükkândan Sarımsak satın alınırsa vampir artık ısırmaz; tezgâhta sarımsağı görünce yüzünü buruşturur ve normal sipariş verir.
+| Canavar | İlk gece | Davranış | Karşı önlem |
+|---------|----------|----------|-------------|
+| Hayalet | 2 | Cupcake içinden düşer ama tam öder; sabrı yavaş azalır | Gerekmez |
+| Vampir | 3 | Isırır: 3 saniye tıklanamaz, fırın çalışmaya devam eder | Sarımsak |
+| Hırsız | 4 | Gelip tezgâhta bekler, ilk hazır cupcake'i çalar | Güvenlik görevlisi (yakalar, +$5) |
+| Ejderha | 6 | Her gelişinde tabaktaki ya da tepsideki bir cupcake'i yakar | Yok |
 
-### 8.2 Hayalet 👻
-- **Ne zaman açılır:** 2. gün
-- **Davranış:** Normal sipariş verir. Cupcake verildiğinde cupcake hayaletin içinden geçip yere düşer (komik düşme animasyonu). Ama hayalet yine de tam ücreti ve bahşişi öder. Oyuncuya zararı yoktur; tamamen "Silly" türü için var olan komik bir an.
-- Opsiyonel küçük detay: hayaletin sabır çubuğu biraz daha yavaş azalır (hayaletler sabırlıdır).
-
-### 8.3 Hırsız 🦹 (maskeli canavar)
-- **Ne zaman açılır:** 3. gün
-- **Davranış:** Sipariş vermez. Tezgâhın yanından koşarak gelir ve hazır tepsideki tüm cupcake'leri kapıp kaçar. Tepsi'de cupcake yoksa eli boş, sinirli şekilde gider. Tezgâhta yer kaplamaz (müşteri yerlerinin önünden geçer).
-- **Karşı önlem:** Dükkândan Güvenlik Görevlisi satın alınırsa hırsız yakalanır, kaçamaz ve oyuncuya +$5 "ceza parası" bırakır.
-
-### 8.4 (Opsiyonel, vakit kalırsa) Frankenstein 🧟‍♂️
-- **Ne zaman açılır:** 4. gün
-- **Davranış:** İki cupcake sipariş eder (iki balon). Daha sabırlıdır, ama ikisi de verilince iki katı bahşiş öder.
-- Bu özellik ilk sürümde yapılmasa da olur.
-
-## 9. Dükkân (Günler Arası)
-Her gün sonunda, özet ekranından sonra dükkân açılır. Para günden güne birikir. Satın alınan şeyler kalıcıdır.
+## 9. Dükkân (Geceler Arası)
 
 | Ürün | Fiyat | Etkisi |
 |------|-------|--------|
-| 🧄 Sarımsak | $40 | Vampir artık ısırmaz |
-| 💂 Güvenlik Görevlisi | $60 | Hırsız yakalanır, +$5 bırakır |
-| 🔥 3. Fırın Slotu (opsiyonel) | $50 | Fırına aynı anda 3 kek girer |
+| Sarımsak | $30 | Vampir ısırmaz (tek gecelik) |
+| Güvenlik görevlisi | $40 | Hırsız yakalanır (tek gecelik) |
+| Ek fırın | $50 | 2. fırın (kalıcı) |
+| Ek tabak | $30 | En fazla 2 kez (kalıcı) |
+| Turbo fırın | $55 | Fırınlar 1,4 kat hızlı (kalıcı) |
 
-Not: Oyuncu, vampir ve hırsız gelmeden önce bunları alamayabilir; bu bilinçli. Önce problemi yaşar, sonra çözümü satın alır.
+Ayrıca yıldızlarla açılan süslemeler vardır (cupcake kâğıdı, tabak rengi, tezgâh örtüsü, dekorlar); oyunu etkilemez.
 
-## 10. Günler ve Zorluk
+## 10. Geceler ve Zorluk
 
-| Gün | Hedef para | Müşteri gelme aralığı | Müşteri sabrı | Açık özel canavarlar |
-|-----|-----------|----------------------|---------------|----------------------|
-| 1 | $60 | ~12 sn | 30 sn | – (sadece normal) |
-| 2 | $90 | ~10 sn | 27 sn | Vampir, Hayalet |
-| 3 | $120 | ~8 sn | 24 sn | + Hırsız |
-| 4 | $150 | ~7 sn | 22 sn | Hepsi (+ Frankenstein opsiyonel) |
+| Gece | Ad | Süre | Hedef | Sabır | Özel canavarlar |
+|------|----|------|-------|-------|-----------------|
+| 1 | Opening Rehearsal (rehberli) | 60 sn | $15 | 80 sn | yok |
+| 2 | Ghost Shift | 100 sn | $25 | 74 sn | hayalet |
+| 3 | Blood Moon | 105 sn | $30 | 68 sn | + vampir |
+| 4 | Sticky Fingers | 105 sn | $36 | 64 sn | + hırsız |
+| 5 | Midnight Rush | 110 sn | $42 | 60 sn | hayalet, vampir, hırsız |
+| 6 | Full Moon | 115 sn | $48 | 58 sn | + ejderha |
+| 7 | Halloween Party | 120 sn | $58 | 56 sn | hepsi |
 
-- "Hedef para" o gün kazanılan para içindir (birikmiş toplam değil).
-- Gün içindeki aralıklar küçük rastgelelik içerebilir (±2 sn).
-- Değerler oynanarak ayarlanabilir; amaç: 1. gün rahat, 4. gün telaşlı ama kazanılabilir.
+- Hedef, o gece kazanılan para içindir. **Yıldız:** hedefin %100 / %130 / %160'ı.
+- Hedefe ulaşılamazsa gece tekrar oynanır.
+- Para cüzdana ilk geçişte ya da yıldız rekoru kırılınca eklenir.
+- 7. gece geçilince Halloween partisi (final ekranı).
 
-**Gün sonu**
-- 150 sn dolduğunda yeni müşteri gelmez, tezgâhtakiler gider, gün biter.
-- Hedefe ulaşıldıysa: özet ekranı (kazanılan para, servis edilen müşteri, kaçan müşteri, yıldız) → dükkân → sonraki gün.
-- Ulaşılamadıysa: "Tekrar dene" ile gün baştan başlar. Önceki günlerden biriken para ve satın alımlar korunur.
-- **Yıldız:** Hedefin %100'ü = 1 yıldız, %130'u = 2 yıldız, %160'ı = 3 yıldız.
-- 4 gün geçilince "Kazandın! BooCake şehrin en iyi canavar pastanesi!" final ekranı.
-
-## 11. Ekranlar
-1. **Başlangıç ekranı:** BooCake logosu, "Oyna" ve "Nasıl Oynanır" butonları.
-2. **Nasıl oynanır:** 3–4 maddelik, görselli kısa anlatım.
-3. **Oyun ekranı** (Bölüm 4).
-4. **Yeni canavar tanıtımı:** Yeni bir özel canavarın açıldığı günün başında küçük bir kart ("Yeni müşteri: Vampir! Seni ısırır, sarımsaktan korkar.").
-5. **Gün sonu özeti.**
-6. **Dükkân.**
-7. **Final / kazanma ekranı.**
+## 11. Ekranlar ve Modlar
+- **Ekranlar:** açılış, menü, gece haritası, nasıl oynanır, gece (giriş kartı), gece özeti, dükkân, final, skor tablosu.
+- **Midnight League:** günlük 2 dakikalık yarış; aynı gün herkese aynı müşteri sırası, çevrimiçi skor tablosu.
+- **Two Bakers:** iki cihazla ortak oyun; biri fırıncı, biri süsleyici.
 
 ## 12. Görsel ve Ses Tarzı
-- **Ton:** Korkutucu değil, sevimli-ürkütücü (cute-spooky). Pastel mor, nane yeşili, pembe; koyu mor arka plan.
-- **İlk sürüm:** Grafikler emoji ve basit CSS/SVG şekilleriyle yapılabilir. Kod, görsellerin sonradan PNG ile değiştirilebileceği şekilde yazılmalı (her canavar/malzeme için tek bir yerde tanımlı görsel yolu).
-- Ekip canavarları kendisi çizebilir; çizimler `assets/` klasörüne konacak.
-- **Ses (opsiyonel):** fırın "ding", para şıngırtısı, vampir ısırığı, hayaletin düşürdüğü kekin "plop" sesi. Ses yoksa oyun eksik sayılmaz.
-- **Animasyonlar:** basit CSS geçişleri yeterli (müşteri girişi/çıkışı, para yazısının yukarı uçması, ısırılma kırmızı ekranı, kek düşmesi).
+- Korkutucu değil, sevimli-ürkütücü; yumuşak pastel renkler, sıcak bir dükkân.
+- Ekibin görselleri (kaynaklar: [CREDITS.md](../CREDITS.md)) ve kodla çizilen arayüz.
+- Ses efektleri, karakter sesleri ve kodla üretilen yumuşak bir Halloween müziği.
 
-## 13. Teknik Gereksinimler
-- **Tek klasör, kurulumsuz:** `index.html` + (isteğe bağlı) `style.css`, `game.js`, `assets/`. Çift tıklayınca tarayıcıda açılmalı. Sunucu, build adımı, npm yok.
-- Saf HTML/CSS/JavaScript. Framework gerekmez. DOM tabanlı yapmak (div'ler + CSS) Canvas'tan daha basit ve yeterlidir.
-- Tüm sayısal değerler (süreler, fiyatlar, hedefler, gün tablosu) dosyanın başında tek bir `CONFIG` nesnesinde durmalı, böylece kolayca dengelenebilir.
-- Oyun döngüsü `requestAnimationFrame` ile; süreler gerçek zamana (delta time) göre hesaplanmalı.
-- Ekran 1280×720 için tasarlanıp pencereye göre ölçeklenmeli; sunumda tam ekran güzel görünmeli.
-- Kaydetme gerekmez (her açılışta baştan başlar). İstenirse `localStorage` ile en iyi skor tutulabilir.
-- Kod okunur ve yorumlu olmalı; ekip derste anlatabilmeli.
+## 13. Teknik
+- Phaser + TypeScript + Vite. `npm run build` çift tıklayınca açılan tek bir `BooCake.html` üretir; web sürümü GitHub Pages'te yayınlanır.
+- Two Bakers ve skor tablosu internet ister (Supabase).
+- İlerleme tarayıcıda saklanır.
+- Sayısal değerler `src/data/gameConfig.ts` içindedir.
 
-## 14. Öncelik Sırası (Kapsam)
-**Mutlaka olmalı (teslim için yeterli):**
-- Cupcake hazırlama akışı (hamur → fırın → krema → topping → servis)
-- Fırında pişme ve yanma
-- Müşteri sabrı, ruh hali, bahşiş
-- 150 sn'lik gün, hedef para, gün sonu
-- Vampir + sarımsak, Hayalet, Hırsız + güvenlik
-- Dükkân ekranı
-- 4 gün ve final ekranı
-
-**Vakit kalırsa:**
-- Frankenstein
-- 3. fırın slotu
-- Ses efektleri ve müzik
-- Ekibin çizdiği görseller
-- Yıldız sistemi, en iyi skor
+## 14. Kapsam
+Yukarıda anlatılanların hepsi oyunda vardır. Frankenstein (iki cupcake isteyen müşteri) yapılmadı.
 
 ## 15. Derste Kullanılacak Pitch (60 saniye)
-"Our game BooCake is a cupcake shop for monsters. In this game, skill meets strategic chance. The player tries to reach the daily money goal by baking and serving cupcakes fast. What makes it unique is silly monsters: a biting vampire, a cupcake thief and a clumsy ghost. We designed this game for ages 10+ casual gamers."
+"Our game BooCake is a cupcake shop for monsters. In this game, skill meets strategic chance. The player tries to reach the daily money goal by baking and serving cupcakes fast. What makes it unique is silly monsters: a biting vampire, a cupcake thief, a fire-breathing dragon and a clumsy ghost. We designed this game for ages 10+ casual gamers."
 
 ## 16. Özgünlük Notu
 BooCake, "zamana karşı yemek servisi" türünde özgün bir oyundur. Var olan belirli bir oyunun karakterleri, görselleri, isimleri veya bölümleri kopyalanmamalıdır. Oyunun özgün tarafı canavar müşteriler ve onların kurallara kattığı komik kaos (ısırma, çalma, içinden düşürme) ile bunlara karşı alınan stratejik önlemlerdir.
-
----
-
-## Uygulama notları (Claude, 2026-11-18)
-Bunlar ekibin metni değildir; koda geçerken fark edilen noktalar.
-
-1. **Görsel referans:** Ekip "Good Pizza, Great Pizza" benzeri bir düzen istedi. Bölüm 16 var olan bir oyunun görsellerinin/karakterlerinin kopyalanmamasını söylüyor; bu yüzden o oyundan yalnızca tür ortaklarını alıyoruz (tezgâh + sipariş balonu + istasyonlar, dolu ve renkli dükkân hissi). Karakterler, renkler, çizimler ve isimler BooCake'e özgü kalır (mevcut Kenney canavarları + pastel mor stil).
-2. **Teknik çelişki (karar bekliyor):** Bölüm 13 "npm/build yok, saf HTML/CSS/JS, çift tıklayınca açılsın" diyor; repoda ise Phaser + TypeScript + Vite var. Ayrıca Vite'ın normal build'i `file://` ile çift tıklayınca açılmaz (modül scriptleri ve resim yüklemeleri engellenir).
-3. **Mevcut koddan farklar:** Yeni doküman hamur seçimi (3 hamur), tabak, hazır tepsi, sabit $5 fiyat + ruh haline göre bahşiş, 4 gün, hedef gün başına, vampir/hayalet/hırsız, dükkân, "nasıl oynanır" ve final ekranı istiyor. Mevcut prototip bunların çoğundan farklı çalışıyor.

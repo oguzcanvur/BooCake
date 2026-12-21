@@ -217,9 +217,10 @@ export const CONFIG = {
 
   /**
    * Shop prices (permanent upgrades). Playing exactly the goals gives $15 + $25 = $40 before night 3
-   * (garlic $30 fits) and $70 before night 4 (garlic + guard = $75 fits).
+   * (garlic $30 fits) and $70 before night 4
+   * (garlic + guard = $70 fits if nothing was bought before; both work for one night only).
    */
-  shop: { garlic: 30, guard: 45, oven: 50, plate: 30, turbo: 55 },
+  shop: { garlic: 30, guard: 40, oven: 50, plate: 30, turbo: 55 },
   /** Turbo Oven upgrade: every oven bakes this many times faster (cook, perfect moment and burn all come sooner). */
   turboOven: { speed: 1.4 },
 

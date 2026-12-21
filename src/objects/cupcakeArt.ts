@@ -134,6 +134,10 @@ export function cupcakeTexture(scene: Phaser.Scene, c: CupcakeData, wrapper?: st
   const dark: [number, number, number] = [0.5, 0.5, 0.55];
   ctx.drawImage(burnt ? tinted(back, lw, lh, dark) : back, OX * k, OY * k, lw, lh);
 
+  // frosting and toppings of a burnt cupcake are charred too
+  const drawDecor = (g: CanvasRenderingContext2D, img: Img, w: number, h: number, x: number, y: number, rot = 0) =>
+    drawPiece(g, burnt ? tinted(img, w, h, [0.36, 0.3, 0.3]) : img, w, h, x, y, rot);
+
   const cx = OX + LINER_W / 2;
   if (c.bake === 'raw') {
     // raw batter: a flat ellipse in the liner
@@ -167,7 +171,7 @@ export function cupcakeTexture(scene: Phaser.Scene, c: CupcakeData, wrapper?: st
       const { w: fw, h: fh } = px(fr, KF);
       const fbot = ctop + 0.6 * CREASE * (chh / k);
       const fcy = fbot - fh / k / 2;
-      drawPiece(ctx, fr, fw, fh, cx, fcy);
+      drawDecor(ctx, fr, fw, fh, cx, fcy);
       if (c.topping) {
         const fx = cx - fw / k / 2;
         const fy = fbot - fh / k;
@@ -177,7 +181,7 @@ export function cupcakeTexture(scene: Phaser.Scene, c: CupcakeData, wrapper?: st
           const im = piece('top_cherry');
           const s = px(im, 0.65);
           const [x, y] = at(0.5, 0.17);
-          drawPiece(ctx, im, s.w, s.h, x, y);
+          drawDecor(ctx, im, s.w, s.h, x, y);
         } else if (t === 'sprinkles') {
           // sprinkles stay inside the swirl
           const layer = newCanvas(ctx.canvas.width, ctx.canvas.height);
@@ -187,7 +191,7 @@ export function cupcakeTexture(scene: Phaser.Scene, c: CupcakeData, wrapper?: st
           drawPiece(layer, im, s.w, s.h, x, y);
           layer.globalCompositeOperation = 'destination-in';
           drawPiece(layer, fr, fw, fh, cx, fcy);
-          ctx.drawImage(layer.canvas, 0, 0);
+          ctx.drawImage(burnt ? tinted(layer.canvas, layer.canvas.width, layer.canvas.height, [0.36, 0.3, 0.3]) : layer.canvas, 0, 0);
         } else {
           const m = MULTI[t];
           for (let i = 0; i < m.count; i++) {
@@ -195,7 +199,7 @@ export function cupcakeTexture(scene: Phaser.Scene, c: CupcakeData, wrapper?: st
             const s = px(im, m.scale);
             const [u, v, rot] = SPOTS[i];
             const [x, y] = at(u, v);
-            drawPiece(ctx, im, s.w, s.h, x, y, rot);
+            drawDecor(ctx, im, s.w, s.h, x, y, rot);
           }
         }
       }

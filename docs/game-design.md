@@ -22,8 +22,9 @@ If the night ends and you didn't reach the money goal, you lose that night and p
 - A customer waits too long and leaves without paying.
 - A cupcake stays in the oven too long and burns.
 - You give the wrong cupcake and get no tip.
-- A vampire bites you and you can't move for 5 seconds.
-- A thief steals your finished cupcakes.
+- A vampire bites you and you can't move for 3 seconds.
+- A thief steals one of your finished cupcakes.
+- A dragon burns one of your cupcakes (nights 6 and 7).
 
 We want every failure to feel fair, like "my mistake, I can do better next time." That's why the game always shows what went wrong: a burnt cupcake turns black, and an angry customer's face changes.
 
@@ -42,7 +43,7 @@ The player is the baker behind the counter. The baker doesn't walk around; the m
 The game takes place in a small cupcake shop in a monster town. The camera is behind the counter: customers wait in line at the top of the screen, and the oven, frosting, and topping stations are at the bottom. The art style is cartoon-like, with pastel cupcake colors on dark purple and blue walls, plus candles, spider webs, and pumpkins. The tone is cute and spooky at the same time. It should feel like a Halloween party, not a horror game.
 
 ### Temporal context
-Every level is one night shift: the shop opens at sunset and closes at midnight. A clock on the wall shows the time, and more customers come as it gets closer to midnight. The 7 nights are the week before Halloween, and the last night is Halloween itself. The game is not set in a real historical period; it is more like a fairy-tale world.
+Every level is one night shift: the shop opens at sunset and closes at midnight. A clock at the top of the screen shows the time, and more customers come as it gets closer to midnight. The 7 nights are the week before Halloween, and the last night is Halloween itself. The game is not set in a real historical period; it is more like a fairy-tale world.
 
 ## Description of Play Experience
 At the start of each night the shop feels calm and cozy. The first monster comes in, and the player feels relaxed and curious. Then more and more customers arrive, something in the oven is about to burn, and someone in line starts to look angry. It gets stressful, but in a fun way. When the player serves a few customers in a row without mistakes, they get into a good rhythm and it feels really satisfying.
@@ -54,9 +55,9 @@ Between nights the player can relax a bit and plan, like "I should buy garlic fo
 ## Annotated List of Design Values
 - **Fun chaos (Experience):** The game should feel busy and a little overwhelming, but always fun. We want players to laugh while they rush, not feel stressed.
 - **Slowly getting harder (Challenge):** Every night adds only one new thing, like a new monster or a faster pace. This way the difficulty grows with the player's skill and they stay in flow.
-- **Mostly skill, a little luck (Skill, Strategy, Chance & Uncertainty):** Winning depends mostly on how fast and careful the player is. Random monsters add surprise, but players can prepare for them with garlic and a security guard, so losing feels fair.
+- **Mostly skill, a little luck (Skill, Strategy, Chance & Uncertainty):** Winning depends mostly on how fast and careful the player is. Special monsters add surprise, but players can prepare for them with garlic and a security guard, so losing feels fair.
 - **Cute and spooky (Theme / Tone):** The monsters cause trouble in a silly way, not a scary way. For example, the ghost drops your cupcake but still pays.
 - **Easy to understand (Decision-Making & Feedback):** Players should always see what is happening: the order, how patient the customer is, and how the cupcake is cooking. If they lose a tip, they should know why.
 
 ## Target Audience
-Our game is for players aged 10 and up who like casual games. They don't need much gaming experience, so even people who rarely play games can enjoy it. It is for people who like cooking or time-management games, short arcade games, and funny characters. The game runs in a web browser and only needs a mouse. One night takes 2.5 minutes, so it's good for short breaks, like between classes, on the bus, or playing with friends who watch and laugh. Using Bartle's player types, it is mostly for Achievers who want to reach goals and get 3 stars, and also for players who just like silly surprises.
+Our game is for players aged 10 and up who like casual games. They don't need much gaming experience, so even people who rarely play games can enjoy it. It is for people who like cooking or time-management games, short arcade games, and funny characters. The game runs in a web browser and only needs a mouse. One night takes 1 to 2 minutes, so it's good for short breaks, like between classes, on the bus, or playing with friends who watch and laugh. Using Bartle's player types, it is mostly for Achievers who want to reach goals and get 3 stars, and also for players who just like silly surprises.

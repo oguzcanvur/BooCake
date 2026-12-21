@@ -23,7 +23,7 @@ export class HowToScene extends Phaser.Scene {
     this.add.rectangle(W / 2, H / 2, W, H, 0x0a0618, 0.7).setDepth(DEPTH.bubble);
 
     const panelW = 1020;
-    const panelH = 560;
+    const panelH = 580;
     const panel = this.add.container(W / 2, H / 2 - 20).setDepth(DEPTH.hud);
     const g = this.add.graphics();
     drawPanel(g, panelW, panelH);
@@ -38,8 +38,8 @@ export class HowToScene extends Phaser.Scene {
     const raw: CupcakeData = { dough: 'chocolate', bake: 'raw', tone: 0 };
     const baked: CupcakeData = { dough: 'vanilla', bake: 'ready', tone: 0.3 };
     const done: CupcakeData = { dough: 'strawberry', bake: 'ready', tone: 0.2, frosting: 'mint', topping: 'sprinkles' };
-    const top = -panelH / 2 + 110;
-    const rowH = 100;
+    const top = -panelH / 2 + 100;
+    const rowH = 114;
 
     T.howToSteps.forEach((text, i) => {
       const y = top + i * rowH + rowH / 2;
@@ -57,26 +57,28 @@ export class HowToScene extends Phaser.Scene {
 
       // picture
       const cup = (c: CupcakeData, cx: number, cy: number, s: number) => panel.add(cupcakeImage(this, c, cx, cy, s));
-      const px = -panelW / 2 + 172;
+      const px = -panelW / 2 + 160;
       if (i === 0) {
-        cup(raw, px, y + 4, 0.9);
-        cup(baked, px + 64, y + 4, 0.9);
+        cup(raw, px, y + 6, 0.8);
+        cup(baked, px + 64, y + 6, 0.8);
       } else if (i === 1) {
-        cup(baked, px, y + 6, 0.9);
-        cup(done, px + 64, y + 6, 0.9);
+        cup(baked, px, y + 16, 0.8);
+        cup(done, px + 64, y + 16, 0.8);
       } else if (i === 2) {
-        cup(done, px + 32, y + 6, 1);
+        cup(done, px + 32, y + 16, 0.8);
       } else {
         const vamp = new MonsterView(this, 0, 0, SPECIAL_MONSTERS.vampire);
         const thief = this.add.image(0, 0, THIEF_KEYS.stand).setOrigin(0.5, 0.6);
-        panel.add([vamp.root, thief]);
-        vamp.root.setPosition(px, y - 12).setScale(0.36);
-        thief.setPosition(px + 72, y).setScale(0.2);
+        const dragon = new MonsterView(this, 0, 0, SPECIAL_MONSTERS.dragon);
+        panel.add([vamp.root, thief, dragon.root]);
+        vamp.root.setPosition(px - 15, y - 16).setScale(0.4);
+        thief.setPosition(px + 34, y + 5).setScale(0.149);
+        dragon.root.setPosition(px + 80, y - 11).setScale(0.355);
       }
 
       panel.add(
         this.add
-          .text(-panelW / 2 + 270, y, text, { fontFamily: FONT, fontSize: '23px', color: '#ffffff', fontStyle: 'bold', wordWrap: { width: panelW - 340 } })
+          .text(-panelW / 2 + 290, y, text, { fontFamily: FONT, fontSize: '23px', color: '#ffffff', fontStyle: 'bold', wordWrap: { width: panelW - 345 } })
           .setOrigin(0, 0.5),
       );
     });

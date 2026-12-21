@@ -11,7 +11,7 @@ Ekip kararı (Kasım 2026): iki farklı cihazdan, aynı dükkânda birlikte oyna
   - Ev sahibi rolünü lobide seçer, arkadaşı diğer rolü alır.
 - **Hikâye:** kampanyanın 5 gecesi, iki fırıncıya göre ayarlanmış hâliyle oynanır: daha sık müşteri, daha yüksek hedef. Her gecenin giriş kartında kısa bir hikâye metni çıkar. Metinler `text.ts`'te (`T.coopStory`), sayılar `gameConfig.ts`'te (`CONFIG.coop`).
 - **Mutfak:** herkese aynı: 2 fırın, 4 tabak, sarımsak ve güvenlik yok. Kampanyada satın alınanlar co-op'a taşınmaz.
-- **Vampir:** sırayla oyunculardan birini ısırır (2 sn), o sırada diğer oyuncu dükkânı yürütür.
+- **Vampir:** sırayla oyunculardan birini ısırır (3 sn), o sırada diğer oyuncu dükkânı yürütür.
 - **Bağlantı:**
   - Servis: Supabase projesi `BooCake` (bölge Tokyo).
   - Kodda yalnızca herkese açık **publishable key** var (`src/net/coop.ts`).
