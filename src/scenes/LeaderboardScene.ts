@@ -12,7 +12,8 @@ import { drawPanel } from '../ui/panel';
 type Tab = 'today' | 'all';
 
 const PANEL = { w: 760, h: 640 };
-const ROW_H = 34;
+/** 12 rows (top 10, "...", my row) have to end above the name line. */
+const ROW_H = 31;
 
 /**
  * Midnight League leaderboard (online): today's challenge or all time, top 10, my own row highlighted (and

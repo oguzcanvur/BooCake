@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { FONT, INK } from '../config';
 import { sfx } from '../audio';
 import { shade } from '../objects/cupcake';
+import { fitText } from './fit';
 
 export type ButtonColor = 'blue' | 'green' | 'red' | 'yellow' | 'grey';
 
@@ -49,6 +50,7 @@ export function makeButton(
       strokeThickness: 5,
     })
     .setOrigin(0.5);
+  fitText(txt, w - 16, h - 4);
   container.add([g, txt]);
 
   const depthPx = 7;

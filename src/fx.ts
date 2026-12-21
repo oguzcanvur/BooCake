@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { fxKey, type FxName } from './assets';
 import { COLORS, DEPTH, FONT, H, RES, W } from './config';
+import { fitText } from './ui/fit';
 
 /** Show the 1280x720 world on the RES-times-larger canvas (crisp on HiDPI screens). */
 export function setupCamera(scene: Phaser.Scene): void {
@@ -42,6 +43,9 @@ export function floatText(scene: Phaser.Scene, x: number, y: number, msg: string
     .text(x, y, msg, { fontFamily: FONT, fontSize: `${size}px`, color, fontStyle: 'bold', stroke: '#140d24', strokeThickness: 5 })
     .setOrigin(0.5)
     .setDepth(DEPTH.fx + 10);
+  // a message next to the edge (the right-hand jars) is pushed inwards, so it never leaves the screen
+  fitText(t, W - 16);
+  t.setX(Phaser.Math.Clamp(x, t.displayWidth / 2 + 8, W - t.displayWidth / 2 - 8));
   scene.tweens.add({ targets: t, y: y - 46, alpha: 0, duration: 1300, ease: 'Cubic.easeOut', onComplete: () => t.destroy() });
 }
 

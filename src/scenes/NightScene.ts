@@ -429,6 +429,8 @@ export class NightScene extends Phaser.Scene {
 
     // regular customers
     if (!tutorial) {
+      // league: an empty counter does not stay empty for long
+      if (this.mode === 'league' && this.customers.every((c) => !c)) this.spawnIn = Math.min(this.spawnIn, CONFIG.league.emptyCounterSec);
       this.spawnIn -= dt;
       if (this.spawnIn <= 0) {
         // when the counter is full, the next customer waits half a gap after a seat frees up (they used to
@@ -1451,7 +1453,10 @@ export class NightScene extends Phaser.Scene {
 
   private nextNormal(): MonsterDef {
     if (this.round.length === 0) this.round = normalRound(this.rand.customers, this.lastNormal);
-    this.lastNormal = this.round.shift()!;
+    // still one of each per round, but a look that is already at the counter waits for its turn if it can
+    const here = new Set(this.customers.map((c) => c?.def.id));
+    const free = this.round.findIndex((m) => !here.has(m.id));
+    this.lastNormal = this.round.splice(Math.max(0, free), 1)[0];
     return this.lastNormal;
   }
 

@@ -243,18 +243,22 @@ export const CONFIG = {
     length: 120,
     patience: 56,
     seats: 3,
-    waves: [14, 11, 9] as Waves,
+    waves: [11, 8, 6] as Waves,
+    /** With nobody at the counter the next customer comes within this many seconds. */
+    emptyCounterSec: 1.5,
     /** The same kitchen for everyone, whatever was bought in the campaign. */
     gear: { ovens: 2, plates: 4, garlic: false, guard: false, turbo: false },
-    /** Extra ingredients on the table (4 doughs x 4 frostings x 4 toppings = 64 recipes). */
-    ingredients: ['redvelvet', 'cream', 'cherry'] as IngredientId[],
+    /** Every flavor is on the table (6 doughs x 6 frostings x 6 toppings = 216 recipes). */
+    ingredients: ['redvelvet', 'lemon', 'matcha', 'cream', 'choco', 'caramel', 'cherry', 'bat', 'ghost'] as IngredientId[],
     /** Planned special monsters: each one comes once inside its window (seconds); the seed picks the moment. */
     specials: [
-      { id: 'ghost', from: 15, to: 30 },
-      { id: 'vampire', from: 38, to: 52 },
-      { id: 'thief', from: 60, to: 75 },
-      { id: 'ghost', from: 80, to: 92 },
-      { id: 'vampire', from: 96, to: 108 },
+      { id: 'ghost', from: 10, to: 16 },
+      { id: 'dragon', from: 22, to: 30 },
+      { id: 'vampire', from: 38, to: 46 },
+      { id: 'thief', from: 54, to: 62 },
+      { id: 'ghost', from: 70, to: 76 },
+      { id: 'dragon', from: 82, to: 90 },
+      { id: 'vampire', from: 96, to: 104 },
     ] as { id: SpecialId; from: number; to: number }[],
     /** "Par" money for the stars on the bar (no wallet money is earned in the league). */
     par: 60,

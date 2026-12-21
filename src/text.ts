@@ -61,7 +61,7 @@ export const T = {
   arrivesAt: (times: string[]) => `Comes when the clock shows ${times.join(' and ')}.`,
   newFlavor: (names: string[]) => `New flavor${names.length > 1 ? 's' : ''}: ${names.join(', ')}! Watch for ${names.length > 1 ? 'them' : 'it'} in the orders.`,
   leagueIntro: (seed: number, best: number) => `Challenge #${seed}   ·   ${best > 0 ? `Your best: ${best.toLocaleString('en-US')}` : 'No score yet'}`,
-  leagueRules: 'Same kitchen and the same customers for everyone today: 2 ovens, 4 plates, no garlic, no guard. Specials are announced 5 s before.',
+  leagueRules: 'Same kitchen and customers for everyone today: 2 ovens, 4 plates, all flavors, no garlic, no guard. Ghost, vampire, thief and dragon visit!',
   leagueScoreRule: 'Score: $ x 100  + happy serves  + best streak  - lost customers  - burnt cakes',
   newCustomer: 'New customer',
 
@@ -252,6 +252,7 @@ export const T = {
   boardSent: 'Sent to the leaderboard!',
   boardPlace: (rank: number, name: string) => `Leaderboard today: #${rank} (${name})`,
   boardNoName: 'No name, so not on the leaderboard.',
+  boardRejected: 'The leaderboard did not accept this score.',
   boardTooFast: 'Too fast: wait a moment before the next race.',
   boardYouAre: (name: string) => `You are "${name}"`,
   boardNoNameYet: 'Finish a league race to get on the leaderboard.',

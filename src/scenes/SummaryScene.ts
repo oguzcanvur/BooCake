@@ -15,12 +15,15 @@ import { bindRoom, leaveRoom, otherRole, room, session } from '../net/coop';
 import type { CoopStart } from './CoopScene';
 import { T } from '../text';
 import { makeButton } from '../ui/button';
+import { fitText } from '../ui/fit';
 import { drawStar } from '../ui/icons';
 import { drawPanel } from '../ui/panel';
 import type { DayStats, NightEnd } from './NightScene';
 
 const PANEL_W = 660;
 const PANEL_H = 620;
+/** Widest a line of text on the panel may be. */
+const TEXT_W = PANEL_W - 60;
 
 /**
  * End-of-night screen: stars pop in one by one, stats, records, what went into the wallet and what to do next.
@@ -69,11 +72,11 @@ export class SummaryScene extends Phaser.Scene {
     const panel = this.panel(won ? T.daySummaryWon(index + 1) : T.daySummaryLost, won ? '#7dffb0' : '#ff8a8a');
     this.stars(panel, stars, won);
     const lines = [T.earned(earned, night.goal), `${T.served(stats.served)}   ·   ${T.streakLine(stats.bestStreak)}`, this.problemLine(stats)];
-    panel.add(this.add.text(0, 10, lines.join('\n'), { fontFamily: FONT, fontSize: '23px', color: '#ffffff', align: 'center', lineSpacing: 8 }).setOrigin(0.5));
+    panel.add(fitText(this.add.text(0, -14, lines.join('\n'), { fontFamily: FONT, fontSize: '23px', color: '#ffffff', align: 'center', lineSpacing: 6 }).setOrigin(0.5), TEXT_W, 150));
     const note = this.add
       .text(0, 125, won && last ? T.coopFinale : host ? '' : T.coopPartnerPicks, { fontFamily: FONT, fontSize: '22px', color: '#ffe08a', fontStyle: 'bold', align: 'center', wordWrap: { width: 560 } })
       .setOrigin(0.5);
-    panel.add(note);
+    panel.add(fitText(note, TEXT_W));
 
     const bottom = H / 2 - 10 + PANEL_H / 2;
     const depth = DEPTH.hud + 2;
@@ -113,7 +116,8 @@ export class SummaryScene extends Phaser.Scene {
   /** A gold strip with a coin that gently pulses, so the player notices there is money to spend. */
   private shopBanner(y: number, message: string): Phaser.GameObjects.Container {
     const text = this.add.text(18, 0, message, { fontFamily: FONT, fontSize: '23px', color: '#4a2a12', fontStyle: 'bold' }).setOrigin(0.5);
-    const w = text.width + 90;
+    fitText(text, TEXT_W - 90);
+    const w = text.displayWidth + 90;
     const g = this.add.graphics();
     g.fillStyle(0xffd66b, 1).fillRoundedRect(-w / 2, -24, w, 48, 24);
     g.lineStyle(4, 0x5a3a34, 1).strokeRoundedRect(-w / 2, -24, w, 48, 24);
@@ -141,20 +145,20 @@ export class SummaryScene extends Phaser.Scene {
     this.stars(panel, result.stars, won);
 
     const lines = [T.earned(earned, night.goal), `${T.served(stats.served)}   ·   ${T.streakLine(stats.bestStreak)}`, this.problemLine(stats)];
-    panel.add(this.add.text(0, 10, lines.join('\n'), { fontFamily: FONT, fontSize: '23px', color: '#ffffff', align: 'center', lineSpacing: 8 }).setOrigin(0.5));
+    panel.add(fitText(this.add.text(0, -14, lines.join('\n'), { fontFamily: FONT, fontSize: '23px', color: '#ffffff', align: 'center', lineSpacing: 6 }).setOrigin(0.5), TEXT_W, 150));
 
     // the wallet line explains why money came in (or why not), so replays are clear
     const paidText = !won ? T.paidLost : result.firstClear ? T.paidFirst(result.paid) : result.paid > 0 ? T.paidImproved(result.paid) : T.paidNone;
-    panel.add(this.add.text(0, 90, paidText, { fontFamily: FONT, fontSize: '22px', color: won && result.paid > 0 ? '#ffe08a' : '#c9bdf0', fontStyle: 'bold' }).setOrigin(0.5));
+    panel.add(fitText(this.add.text(0, 76, paidText, { fontFamily: FONT, fontSize: '22px', color: won && result.paid > 0 ? '#ffe08a' : '#c9bdf0', fontStyle: 'bold' }).setOrigin(0.5), TEXT_W));
     const recs = [result.newMoney ? T.recMoney : '', result.newStreak ? T.recStreak : '', result.newStars ? T.recStars : ''].filter(Boolean);
-    if (recs.length > 0) panel.add(this.add.text(0, 118, T.records(recs), { fontFamily: FONT, fontSize: '22px', color: '#7dffb0', fontStyle: 'bold' }).setOrigin(0.5));
+    if (recs.length > 0) panel.add(fitText(this.add.text(0, 106, T.records(recs), { fontFamily: FONT, fontSize: '22px', color: '#7dffb0', fontStyle: 'bold' }).setOrigin(0.5), TEXT_W));
 
     const bottom = H / 2 - 10 + PANEL_H / 2;
     const depth = DEPTH.hud + 2;
     if (won) {
       const last = isLastNight();
       // before moving on, remind the player that the shop comes first
-      if (!last) panel.add(this.shopBanner(154, T.shopReminder(gameState.wallet, index + 2)));
+      if (!last) panel.add(this.shopBanner(156, T.shopReminder(gameState.wallet, index + 2)));
       // scenes keep the data of their last start, so the shop is told it is "between nights" (Next night button)
       makeButton(this, W / 2, bottom - 94, 250, 56, last ? T.finish : T.toShop, () => (last ? this.go('Final') : this.go('Decorate', { from: 'between' })), {
         color: 'green',
@@ -180,27 +184,27 @@ export class SummaryScene extends Phaser.Scene {
     this.stars(panel, starsFor(earned, CONFIG.league.par), true);
 
     panel.add(this.add.text(0, -56, T.score(parts.total), { fontFamily: FONT, fontSize: '44px', color: '#ffe08a', fontStyle: 'bold', stroke: '#140d24', strokeThickness: 6 }).setOrigin(0.5));
-    panel.add(this.add.text(0, -2, T.scoreParts(parts), { fontFamily: FONT, fontSize: '19px', color: '#c9bdf0', align: 'center', lineSpacing: 4 }).setOrigin(0.5));
+    panel.add(fitText(this.add.text(0, -2, T.scoreParts(parts), { fontFamily: FONT, fontSize: '19px', color: '#c9bdf0', align: 'center', lineSpacing: 4 }).setOrigin(0.5), TEXT_W));
     const lines = [`$${earned}   ·   ${T.served(stats.served)}   ·   ${T.streakLine(stats.bestStreak)}`, this.problemLine(stats)];
-    panel.add(this.add.text(0, 70, lines.join('\n'), { fontFamily: FONT, fontSize: '20px', color: '#ffffff', align: 'center', lineSpacing: 6 }).setOrigin(0.5));
+    panel.add(fitText(this.add.text(0, 68, lines.join('\n'), { fontFamily: FONT, fontSize: '20px', color: '#ffffff', align: 'center', lineSpacing: 4 }).setOrigin(0.5), TEXT_W, 84));
     const bestText = best.newSeedBest ? T.leagueNewBest : T.leagueYourBest(best.prevSeedBest);
     panel.add(this.add.text(0, 124, bestText, { fontFamily: FONT, fontSize: '22px', color: best.newSeedBest ? '#7dffb0' : '#ffffff', fontStyle: 'bold' }).setOrigin(0.5));
     if (best.newSeedBest) this.time.delayedCall(300, () => sfx(this, 'win', 0.5));
 
     // the online leaderboard: ask for a name the first time, send the race, show today's place
     const online = this.add.text(0, 156, T.boardSending, { fontFamily: FONT, fontSize: '19px', color: '#c9bdf0', fontStyle: 'bold' }).setOrigin(0.5);
-    panel.add(online);
+    panel.add(fitText(online, TEXT_W));
     void this.sendToBoard(seed, { served: stats.served, money: earned, happy: stats.happy, streak: stats.bestStreak, lost: stats.left, burnt: stats.burnt }, online);
 
     const bottom = H / 2 - 10 + PANEL_H / 2;
     const depth = DEPTH.hud + 2;
-    makeButton(this, W / 2, bottom - 100, 320, 70, T.raceAgain, () => fadeOutThen(this, () => this.scene.start('Night', { mode: 'league', seed })), {
+    makeButton(this, W / 2, bottom - 104, 300, 60, T.raceAgain, () => fadeOutThen(this, () => this.scene.start('Night', { mode: 'league', seed })), {
       color: 'green',
       depth,
       fontSize: 32,
     });
-    makeButton(this, W / 2 - 120, bottom - 36, 220, 52, T.leaderboard, () => this.go('Leaderboard', { from: 'Summary' }), { color: 'yellow', depth, fontSize: 22 });
-    makeButton(this, W / 2 + 120, bottom - 36, 220, 52, T.menu, () => this.go('Menu'), { color: 'grey', tint: 0xb9a8ff, depth, fontSize: 22 });
+    makeButton(this, W / 2 - 120, bottom - 42, 220, 46, T.leaderboard, () => this.go('Leaderboard', { from: 'Summary' }), { color: 'yellow', depth, fontSize: 22 });
+    makeButton(this, W / 2 + 120, bottom - 42, 220, 46, T.menu, () => this.go('Menu'), { color: 'grey', tint: 0xb9a8ff, depth, fontSize: 22 });
   }
 
   /** Name (asked once), then the race goes to the online leaderboard; the line under the score says how it went. */
@@ -224,20 +228,26 @@ export class SummaryScene extends Phaser.Scene {
       line.setText(me ? T.boardPlace(me.rank, playerName()) : T.boardSent).setColor('#7dffb0');
     } catch (e) {
       if (!line.active) return;
-      line.setText(String(e).includes('too fast') ? T.boardTooFast : T.boardOffline).setColor('#ffd166');
+      // tell a refused score apart from a server that cannot be reached; the real reason goes to the console
+      console.warn('leaderboard:', e);
+      const why = String(e);
+      line.setText(why.includes('too fast') ? T.boardTooFast : /bad (numbers|seed|name|player)/.test(why) ? T.boardRejected : T.boardOffline).setColor('#ffd166');
     }
   }
 
   // ---------------------------------------------------------------- parts
 
-  /** Lost customers, then wrong / burnt / stolen / bites (only the ones that happened), on one line. */
+  /** Lost customers, then wrong / burnt / stolen / bites (only the ones that happened). */
   private problemLine(stats: DayStats): string {
     const out: string[] = [T.missed(stats.left)];
     if (stats.wrong > 0) out.push(T.wrong(stats.wrong));
     if (stats.burnt > 0) out.push(T.burntCount(stats.burnt));
     if (stats.stolen > 0) out.push(T.stolenCount(stats.stolen));
     if (stats.bites > 0) out.push(T.bitesCount(stats.bites));
-    return out.join('  ·  ');
+    // at most three on a row, so a bad night does not stretch the line past the panel
+    const rows: string[] = [];
+    for (let i = 0; i < out.length; i += 3) rows.push(out.slice(i, i + 3).join('  ·  '));
+    return rows.join('\n');
   }
 
   private panel(title: string, color: string): Phaser.GameObjects.Container {
@@ -245,11 +255,10 @@ export class SummaryScene extends Phaser.Scene {
     const g = this.add.graphics();
     drawPanel(g, PANEL_W, PANEL_H);
     panel.add(g);
-    panel.add(
-      this.add
-        .text(0, -PANEL_H / 2 + 50, title, { fontFamily: FONT, fontSize: '46px', color, fontStyle: 'bold', stroke: '#140d24', strokeThickness: 7 })
-        .setOrigin(0.5),
-    );
+    const heading = this.add
+      .text(0, -PANEL_H / 2 + 50, title, { fontFamily: FONT, fontSize: '46px', color, fontStyle: 'bold', stroke: '#140d24', strokeThickness: 7 })
+      .setOrigin(0.5);
+    panel.add(fitText(heading, TEXT_W));
     return panel;
   }
 
