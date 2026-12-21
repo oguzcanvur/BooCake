@@ -123,6 +123,8 @@ export interface Spot {
   x: number;
   y: number;
   shake: () => void;
+  /** Show or hide the picture (a piping bag the thief took). The click zone stays. */
+  show: (on: boolean) => void;
 }
 
 /** A dough table for 3 bowls, standing on `bottom`. */
@@ -169,6 +171,7 @@ function finish(scene: Phaser.Scene, box: Phaser.GameObjects.Container, w: numbe
     x: box.x,
     y: box.y - h / 2,
     shake: () => scene.tweens.add({ targets: box, x: box.x + 5, duration: 45, yoyo: true, repeat: 3 }),
+    show: (on) => box.setVisible(on && lockedUntil <= 0),
   };
 }
 
@@ -186,6 +189,9 @@ export function createDoughBowl(scene: Phaser.Scene, table: Phaser.GameObjects.I
 export function createFrostingPocket(scene: Phaser.Scene, cx: number, w: number, bottom: number): Phaser.GameObjects.Image {
   return addPicture(scene, cx, 'frosting_pocket', { w }, bottom);
 }
+
+/** The picture of a frosting's piping bag. */
+export const bagKey = (id: FrostingId): string => stationKey(BAG[id]);
 
 /** One piping bag in the pocket (`spot` 0..5). The team's bags carry their English flavor names, so no tag. */
 export function createPipingBag(scene: Phaser.Scene, pocket: Phaser.GameObjects.Image, spot: number, id: FrostingId, lockedUntil: number, onClick: () => void, centered = false): Spot {

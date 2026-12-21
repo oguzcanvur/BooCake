@@ -108,6 +108,7 @@ export const T = {
   garlicScares: 'Garlic!',
   ghostDrop: 'Oops!',
   thiefStole: 'The thief stole it!',
+  bagStolen: 'The thief took that frosting!',
   thiefNothing: 'Nothing to steal!',
   ghostBored: 'Boo... (floats away)',
   waveMiddle: 'More customers are coming!',
@@ -275,5 +276,5 @@ export const MONSTER_CARDS: Record<SpecialId, { name: string; text: string }> = 
   dragon: { name: 'Dragon', text: 'Dragon! Each visit it breathes fire once and burns a cupcake. Watch out!' },
   vampire: { name: 'Vampire', text: 'Vampire! His bite freezes you for 3 s. Garlic keeps him off.' },
   ghost: { name: 'Ghost', text: 'Ghost! Just for laughs: the cake falls through, but it pays in full.' },
-  thief: { name: 'Thief', text: 'Thief! He sneaks in and grabs the first ready cupcake (from the tray first). A guard catches him.' },
+  thief: { name: 'Thief', text: 'Thief! He grabs a ready cupcake. If there is none, he takes a piping bag for the night! A guard catches him.' },
 };

@@ -94,7 +94,7 @@ Kampanyada özel canavarlar rastgele değil, her gecenin planındaki anlarda gel
 |---------|----------|----------|-------------|
 | Hayalet | 2 | Cupcake içinden düşer ama tam öder; sabrı yavaş azalır | Gerekmez |
 | Vampir | 3 | Isırır: 3 saniye tıklanamaz, fırın çalışmaya devam eder | Sarımsak |
-| Hırsız | 4 | Gelip tezgâhta bekler, ilk hazır cupcake'i çalar | Güvenlik görevlisi (yakalar, +$5) |
+| Hırsız | 4 | Hazır cupcake çalar; yoksa bir krema torbası alır (o gece kullanılamaz) | Güvenlik görevlisi (yakalar, +$5) |
 | Ejderha | 6 | Her gelişinde tabaktaki ya da tepsideki bir cupcake'i yakar | Yok |
 
 ## 9. Dükkân (Geceler Arası)

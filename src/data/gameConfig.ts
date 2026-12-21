@@ -201,6 +201,8 @@ export const CONFIG = {
   guardBonus: 5,
   /** The thief steals at most this many cupcakes from the ready tray. */
   thiefSteals: 1,
+  /** With no ready cupcake, the thief takes a piping bag instead; at most this many bags per night. */
+  thiefBags: 1,
   /** Share of regular customers (from night 2 on, and in the league) who say "Surprise me, I trust you!". */
   surpriseChance: 0.15,
   /** Seconds of warning (a banner) before a planned special monster arrives. */

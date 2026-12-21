@@ -13,6 +13,7 @@ export type ThiefOutcome = 'steal' | 'empty' | 'wait' | 'caught';
 /** Height of the thief on screen (world pixels; his legs are hidden behind the counter) and the stolen cupcake's size. */
 const HEIGHT = 270;
 const CUP_SCALE = 0.85;
+const BAG_HEIGHT = 92;
 /** His feet are this far below the counter edge, so he stands behind the counter like the customers. */
 const FEET_BELOW_COUNTER = 118;
 
@@ -54,6 +55,15 @@ export class Thief {
     this.body.setTexture(THIEF_KEYS.hold);
     const { x, y } = this.cup;
     placeCupcake(this.cup, this.scene, c, x, y, CUP_SCALE);
+    this.hand.setVisible(true);
+  }
+
+  /** The thief holds a piping bag (there was no cupcake to take). */
+  holdBag(key: string): void {
+    if (this.done) return;
+    this.body.setTexture(THIEF_KEYS.hold);
+    this.cup.setTexture(key).setOrigin(0.5, 0.65).setVisible(true);
+    this.cup.setScale(BAG_HEIGHT / this.cup.height);
     this.hand.setVisible(true);
   }
 

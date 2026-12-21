@@ -34,6 +34,7 @@ import {
   createDoughBowl,
   createDoughTable,
   createFrostingPocket,
+  bagKey,
   createPipingBag,
   createPlate,
   createToppingJar,
@@ -73,6 +74,8 @@ interface Snap {
   t: (CupcakeData | null)[];
   o: ({ c: CupcakeData; el: number } | null)[];
   c: ({ id: number; d: string; or: Customer['order']; pa: number } | null)[];
+  /** piping bags the thief has taken */
+  x: FrostingId[];
 }
 
 type Pos = { x: number; y: number };
@@ -90,6 +93,7 @@ type CoopEvent =
   | { k: 'thief'; seat: number }
   | { k: 'fire'; slot: number; cid: number; loc: Loc }
   | { k: 'steal'; item: CupcakeData; from: Loc }
+  | { k: 'stealBag'; id: FrostingId }
   | { k: 'end'; end: NightEnd };
 
 function sameCupcake(a: CupcakeData | null, b: CupcakeData | null): boolean {
@@ -223,6 +227,8 @@ export class NightScene extends Phaser.Scene {
   private thieves: Thief[] = [];
   /** The counter seat the thief is standing at (no customer takes it until he leaves). */
   private thiefSeat: number | null = null;
+  /** Piping bags the thief took tonight (cleared when a night starts, also on a retry). */
+  private takenBags = new Set<FrostingId>();
   private guard: Guard | null = null;
   /** The planned special monsters of this night (a warning banner comes first). */
   private plan: { id: SpecialId; at: number; warned: boolean; done: boolean }[] = [];
@@ -337,6 +343,7 @@ export class NightScene extends Phaser.Scene {
     this.tutorialStarted = false;
     this.thieves = [];
     this.thiefSeat = null;
+    this.takenBags.clear();
     this.guard = null;
     this.drag = null;
     this.stats = NightScene.emptyStats();
@@ -1034,7 +1041,7 @@ export class NightScene extends Phaser.Scene {
       }
       case 'frost': {
         const c = this.plates[a.plate];
-        if (!c || c.bake === 'burnt' || c.frosting) return;
+        if (!c || c.bake === 'burnt' || c.frosting || this.takenBags.has(a.id)) return;
         c.frosting = a.id;
         sfx(this, 'place', 0.45);
         this.frostFx(a.plate, a.id);
@@ -1169,6 +1176,7 @@ export class NightScene extends Phaser.Scene {
   private onFrosting(id: FrostingId, bx: number, by: number): void {
     if (this.blocked()) return;
     if (!this.mine('decorator', bx, by - 96)) return;
+    if (this.takenBags.has(id)) return this.hint(T.bagStolen, bx, by - 96);
     const i = this.workPlate((c) => !c.frosting);
     const c = i >= 0 ? this.plates[i] : null;
     if (!c) return this.hint(T.plateEmpty, bx, by - 96);
@@ -1583,6 +1591,7 @@ export class NightScene extends Phaser.Scene {
     this.thieves.push(thief);
     playVoice(this, 'thief');
     let grabbed: { c: CupcakeData; loc: Loc }[] = [];
+    let bag: FrostingId | null = null;
     thief.run(
       LAYOUT.customerSlotsX[seat],
       (): ThiefOutcome => {
@@ -1590,7 +1599,15 @@ export class NightScene extends Phaser.Scene {
         if (this.time.now < this.lockUntil) return 'wait';
         // at most one ready cupcake; if there is none yet he waits for one
         const loot = this.thiefLoot().slice(0, CONFIG.thiefSteals);
-        if (loot.length === 0) return 'wait';
+        if (loot.length === 0) {
+          // no cupcake to take: he grabs a piping bag, and that flavor is gone for the rest of the night
+          bag = this.pickBag();
+          if (!bag) return 'wait';
+          this.emit({ k: 'stealBag', id: bag });
+          this.takeBag(thief, bag);
+          sfx(this, 'nope', 0.5, 0.7);
+          return this.guard ? 'caught' : 'steal';
+        }
         this.emit({ k: 'steal', item: loot[0].c, from: loot[0].loc });
         for (const { c, loc } of loot) {
           this.flyCupcake(c, this.locPos(loc), { x: thief.x, y: thief.y - 20 }, 320);
@@ -1613,16 +1630,51 @@ export class NightScene extends Phaser.Scene {
         this.thieves = this.thieves.filter((t) => t !== thief);
         if (this.thiefSeat === seat) this.thiefSeat = null;
       },
-      () => this.thiefCaught(thief, grabbed),
+      () => this.thiefCaught(thief, grabbed, bag),
     );
     return true;
+  }
+
+  /** Which piping bag the thief takes (null = he already has tonight's share). */
+  private pickBag(): FrostingId | null {
+    if (this.takenBags.size >= CONFIG.thiefBags) return null;
+    const open = FROSTINGS.filter((f) => (!f.extra || this.day.open(f.id)) && !this.takenBags.has(f.id));
+    return open.length ? open[Math.floor(Math.random() * open.length)].id : null;
+  }
+
+  private bagSpot(id: FrostingId): Spot {
+    return this.bags[FROSTINGS.findIndex((f) => f.id === id)];
+  }
+
+  /** The bag leaves the pocket, flies to the thief and stays in his hand. */
+  private takeBag(thief: Thief, id: FrostingId): void {
+    this.takenBags.add(id);
+    const spot = this.bagSpot(id);
+    spot.show(false);
+    this.flyBag(id, spot, { x: thief.x, y: thief.y - 20 }, () => thief.holdBag(bagKey(id)));
+  }
+
+  private flyBag(id: FrostingId, from: Pos, to: Pos, onDone: () => void): void {
+    const img = this.add.image(from.x, from.y, bagKey(id)).setDepth(DEPTH.hand);
+    img.setScale(100 / img.height);
+    this.tweens.add({
+      targets: img,
+      x: to.x,
+      y: to.y,
+      duration: 420,
+      ease: 'Quad.easeInOut',
+      onComplete: () => {
+        img.destroy();
+        onDone();
+      },
+    });
   }
 
   /**
    * The thief has a cupcake in his hand and the guard is here: the guard walks over and catches him (+$5),
    * the thief turns sad, puts the cupcake back on the tray and slinks away.
    */
-  private thiefCaught(thief: Thief, grabbed: { c: CupcakeData; loc: Loc }[]): void {
+  private thiefCaught(thief: Thief, grabbed: { c: CupcakeData; loc: Loc }[], bag: FrostingId | null = null): void {
     const guard = this.guard;
     if (!guard || this.phase === 'ended') {
       thief.vanish();
@@ -1643,6 +1695,14 @@ export class NightScene extends Phaser.Scene {
         thief.getCaught();
         this.time.delayedCall(500, () => {
           for (const { c, loc } of grabbed) this.flyCupcake(c, { x: thief.x, y: thief.y - 20 }, this.locPos(loc), 420, () => this.putBack(c, loc));
+          if (bag) {
+            this.flyBag(bag, { x: thief.x, y: thief.y - 20 }, this.bagSpot(bag), () => {
+              this.takenBags.delete(bag);
+              this.bagSpot(bag).show(true);
+              this.sendSnap();
+              sfx(this, 'place', 0.4);
+            });
+          }
         });
         this.time.delayedCall(1800, () => {
           thief.vanish();
@@ -1681,6 +1741,7 @@ export class NightScene extends Phaser.Scene {
       m: this.earned,
       p: this.plates,
       t: this.tray,
+      x: [...this.takenBags],
       o: this.ovens.map((o) => (o.cupcake ? { c: o.cupcake, el: o.elapsed } : null)),
       c: this.customers.map((c) => (c ? { id: c.uid, d: c.def.id, or: c.order, pa: c.patience } : null)),
     };
@@ -1735,6 +1796,10 @@ export class NightScene extends Phaser.Scene {
   private applySnap(s: Snap): void {
     this.elapsed = s.e;
     this.earned = s.m;
+    this.takenBags = new Set(s.x);
+    FROSTINGS.forEach((f, i) => {
+      if (!f.extra || this.day.open(f.id)) this.bags[i]?.show(!this.takenBags.has(f.id));
+    });
     s.p.forEach((c, i) => {
       if (i < this.plates.length && !sameCupcake(this.plates[i], c)) this.plates[i] = c;
     });
@@ -1827,6 +1892,13 @@ export class NightScene extends Phaser.Scene {
         this.thiefOutcome = 'steal';
         this.flyCupcake(ev.item, this.locPos(ev.from), { x: t.x, y: t.y - 20 }, 320);
         this.time.delayedCall(320, () => t.holdCupcake(ev.item));
+        return;
+      }
+      case 'stealBag': {
+        const t = this.thieves[0];
+        if (!t) return;
+        this.thiefOutcome = 'steal';
+        this.takeBag(t, ev.id);
         return;
       }
       case 'end':
