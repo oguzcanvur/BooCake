@@ -196,7 +196,7 @@ export const CONFIG = {
   /** Vampire bite: the player cannot click for this long. */
   biteSec: 3,
   /** The dragon at the counter breathes fire and burns one cupcake, once per visit, no sooner than `firstSec` after it arrives. */
-  dragonFire: { firstSec: 6 },
+  dragonFire: { firstSec: 4 },
   /** Money left behind by a thief caught by the security guard. */
   guardBonus: 5,
   /** The thief steals at most this many cupcakes from the ready tray. */
