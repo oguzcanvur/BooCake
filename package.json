@@ -1,6 +1,6 @@
 {
   "name": "boocake",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "BooCake - CENG361 game project (cupcake shop for monsters)",

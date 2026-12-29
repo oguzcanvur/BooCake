@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { LOGO } from '../assets';
-import { COLORS, DEPTH, FONT, H, LAYOUT, W } from '../config';
+import { COLORS, DEPTH, FONT, H, LAYOUT, W, GAME_VERSION } from '../config';
 import { NORMAL_MONSTERS } from '../data/monsters';
 import { fadeIn, fadeOutThen } from '../fx';
 import { MonsterView } from '../objects/MonsterView';
@@ -108,7 +108,7 @@ export class MenuScene extends Phaser.Scene {
     if (hasSave) this.newGameButton(false, xs[3], bw);
 
     this.add
-      .text(W / 2, H - 21, 'v0.3  -  art & sounds by Kenney (CC0), font Fredoka (OFL)', {
+      .text(W / 2, H - 21, `v${GAME_VERSION}  -  art & sounds by Kenney (CC0), font Fredoka (OFL)`, {
         fontFamily: FONT,
         fontSize: '15px',
         color: '#9d8fd0',

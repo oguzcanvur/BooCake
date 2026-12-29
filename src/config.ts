@@ -1,6 +1,9 @@
 // Screen size, colors, font, draw order and screen layout.
 // (Gameplay numbers such as prices, times and the day table live in data/gameConfig.ts.)
 
+/** The game version shown in the menu and used on every submitted file (README, video, report). */
+export const GAME_VERSION = '1.0';
+
 export const W = 1280;
 export const H = 720;
 /**

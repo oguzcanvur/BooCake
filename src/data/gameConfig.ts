@@ -232,7 +232,7 @@ export const CONFIG = {
    * While the game is being tested: every night on the map can be played without finishing the ones before it
    * (money and records still work as usual). Set to false before handing the game in.
    */
-  unlockAllNights: true,
+  unlockAllNights: false,
 
   /**
    * Midnight League: a replayable 2-minute race. Everyone gets the same equipment, and the same seed gives the
